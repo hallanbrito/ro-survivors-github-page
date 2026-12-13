@@ -5,6 +5,78 @@ import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
+// Keep the target in range of Phantom Slash and measure two real hits in
+// each speed state. Only the initial AI choices are constrained.
+async function measureFury(page) {
+  return page.evaluate(async () => {
+    const t = window.geffenTest;
+    const runs=[];
+    for (const enrage of [false,true]) for (const frenzy of [false,true]) {
+      t.cl();
+      const w = await t.enter(undefined,0);
+      w.time=540;
+      w.nextBoss=2;
+      w.spawn(.05);
+      w.spawnHold=true;
+      const boss=w.bosses[0], brain=w.bossBrains.get(boss);
+      const {x,y}=w.player;
+      boss.x=x+55;boss.y=y;
+      if (enrage) {
+        w.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
+        w.time=boss.furyUntil;
+        w.updateFxList(600);
+      }
+      const skills=brain.skills.map(skill=>t.d(skill.name));
+      const base=[boss.damage,boss.speedMult];
+      const initial=w.time, hits=[], casts=[], animations=[], melee=[], swings=[];
+      const stamp=()=>Math.round((w.time-initial)*1000);
+      const cast=brain.cast.bind(brain), change=boss.setState.bind(boss);
+      brain.cast=(game,index,target)=>{
+        casts.push({name:brain.skills[index].name,at:stamp()});
+        cast(game,index,target);
+      };
+      boss.setState=state=>{
+        change(state);
+        if(state==="attack") {
+          const ms = Math.round(boss.sprite.duration/boss.sprite.speed);
+          if (boss.basicStrike) swings.push({at:stamp(),ms});
+          else animations.push(ms);
+        }
+      };
+      w.hurtPlayer=(amount,source,pure)=>{
+        if(source!==boss) return;
+        if (Math.abs(amount-boss.damage*.30)<1e-6) {
+          if (pure || boss.busyUntil>w.time || boss.furyUntil>w.time) throw Error("Invalid melee hit");
+          melee.push({at:stamp(),amount});
+        } else hits.push(stamp());
+      };
+      brain.ready=brain.skills.map(skill=>{
+        if (skill.name==="Furia" && frenzy) return 0;
+        if (skill.name==="Tajo espectral") return frenzy ? .1 : 0;
+        return 90;
+      });
+      brain.gcd=0;
+      for(let i=0;i<450 && hits.length<2;i++) {
+        w.state="playing";
+        w.tick(1/60);
+      }
+      w.state="paused";
+      if (boss.damage!==base[0] || boss.speedMult!==base[1]) throw Error("Frenzy changed damage or movement");
+      const badge=document.querySelector("#boss-bar .boss-frenzy");
+      const label=badge && !badge.hidden ? badge.textContent : "";
+      if (frenzy) {
+        if (brain.skills[1].can(w,boss)) throw Error("Frenzy was ready early");
+        w.time=boss.frenzyUntil;
+        w.updateEnemies(0,0);
+        if (!badge.hidden || brain.skills[1].can(w,boss)) throw Error("Wrong Frenzy expiration");
+        if (boss.attackDuration !== (enrage ? 225 : 450)) throw Error("Frenzy altered the underlying speed");
+      }
+      runs.push({enrage,frenzy,skills,casts,hits,animations,label,melee,swings,damage:base[0]});
+    }
+    return runs;
+  });
+}
+
 await mkdir("test-results", {recursive:true});
 const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], {
   cwd: fileURLToPath(new URL("../", import.meta.url)),
@@ -29,11 +101,14 @@ try {
   });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", msg => {
+    if (msg.type()==="error" && /shader|program_link/i.test(msg.text())) errors.push(msg.text());
+  });
   const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
     contentType: "text/javascript", body: source + `
       window.geffenTest = { We, EG, Ff, PARTY_STAGES, d, OI, II, io, st, Zi, An, cl, hide:()=>Gt.hide(),
-        world:()=>W, Ym, qi, Ae, YG, eq, wL, kn, H };
+        world:()=>W, Ym, qi, Xe, Ae, YG, eq, wL, kn, H };
     `,
   }));
   await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -117,7 +192,7 @@ try {
         w.events.onAnnounce = text => { if (text.includes(t.d(boss.def.name))) messages++; };
         boss.hp = hp+1;
         w.updateEnemies(0,0);
-        if (boss.tierFury || boss.damage !== damage || sounds || messages) throw Error("Premature fury");
+        if (boss.furyWisps || boss.sprite.furyGlow || boss.tierFury || boss.damage !== damage || sounds || messages) throw Error("Premature fury");
         boss.attackCd = brain.gcd = brain.ready[0] = 2;
         const initialX=boss.x, initialY=boss.y, time=w.time;
         // The finishing blow, an extra hit and a burn can each cross the threshold.
@@ -148,6 +223,13 @@ try {
         w.time=time+.6;
         w.updateEnemies(.05,50);
         if ([boss.attackCd,brain.gcd,brain.ready[0]].some(cd=>Math.abs(cd-1.9)>1e-6)) throw Error("Fury cooldowns");
+        const wisps=boss.furyWisps;
+        if (wisps?.sheet.id!=="fx_biolab_aura" || wisps.parent!==boss.view || !(boss.sprite.furyGlow>0)) throw Error("Missing Bio Lab aura");
+        const first=wisps.texture;
+        boss.updateView(120,boss.furyUntil+.12);
+        if (wisps.texture===first) throw Error("Frozen aura");
+        boss.updateView(0,boss.furyUntil+6.02);
+        if (wisps.texture!==first || boss.furyWisps!==wisps) throw Error("Aura should loop without allocating new sprites");
         w.procDamage(boss,3,"bash","test",0xffffff);
         if (boss.hp!==hp-3) throw Error("Boss remained immune after 600 ms");
         fury.push({id:boss.def.id,damage:boss.damage,speed:boss.speedMult,hp:boss.hp});
@@ -216,12 +298,13 @@ try {
         restored.speedMult!==last.speed || restored.hp!==last.hp) throw Error("Fury state changed across save/resume");
     resumed.updateEnemies(0,0);
     if (restored.damage!==last.damage || restored.speedMult!==last.speed) throw Error("Fury stacked after resume");
+    if (!restored.furyWisps || !restored.sprite.furyGlow) throw Error("Active aura did not survive resume");
     resumed.state="paused";
     return {monsters:[...monsters].sort(),bosses,fury,skills:skills.map(skill=>t.d(skill.name)),deadline:resumed.mvpUntil};
   });
   assert.deepEqual(combat.monsters, ["deviruchi","ghoul","hunter_fly","marionette","nightmare","whisper"]);
   assert.deepEqual(combat.bosses, ["nightmare_lord","mighty_deviruchi","doppelganger"]);
-  assert.ok(combat.skills.includes("死靈十字斬"));
+  assert.deepEqual(combat.skills,["幽冥斬","狂怒","死靈瞬襲","死靈十字斬"]);
   assert.ok(Math.abs(combat.deadline - 720) < .1);
   const ending = await page.evaluate(() => {
     const w = window.geffenTest.world();
@@ -282,11 +365,104 @@ try {
     next.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
     if (boss.dead || boss.hp!==saved.hp) throw Error("Early damage after resume");
     next.time+=.001;
+    next.updateEnemies(0,0);
+    next.updateFxList(410);
+    next.time+=.32;
+    boss.updateView(16,next.time);
+    if (!boss.furyWisps || !boss.sprite.furyGlow) throw Error("Missing aura after resuming a partial burst");
+    next.renderWorld();
+    next.state="paused";
+  });
+  await page.waitForFunction(()=>[...window.geffenTest.world().world3d.furyBatches.values()].some(batch=>batch.count>0));
+  await page.screenshot({path:"test-results/geffen-aura.png"});
+  await page.evaluate(() => {
+    const next=window.geffenTest.world(), boss=next.bosses[0];
+    const wisps=boss.furyWisps;
+    const oldX=boss.x;
+    boss.x+=36;
+    boss.setState("attack");
+    boss.updateView(80,next.time+.08);
+    if (boss.view.x!==oldX+36 || wisps.parent!==boss.view || !boss.sprite.furyGlow) throw Error("Aura lost the attacking boss");
+    boss.sprite.alpha=0;
+    boss.updateView(0,next.time+.1);
+    if (wisps.alpha!==0) throw Error("Aura visible on hidden boss");
+    boss.sprite.alpha=1;
+    next.state="playing";
     next.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
     if (!boss.dead || !next.mvpsKilled.includes("doppelganger")) throw Error("Second lethal hit should kill");
+    boss.updateView(16,next.time);
+    if (boss.furyWisps || boss.sprite.furyGlow || !wisps.destroyed) throw Error("Aura remained after death");
   });
+  const meleeChecks = await page.evaluate(async () => {
+    const t = window.geffenTest;
+    t.cl();
+    const game = await t.enter(undefined,0);
+    game.time=540;
+    game.nextBoss=2;
+    game.spawn(.05);
+    game.spawnHold=true;
+    game.god=false;
+    game.pickShieldUntil=0;
+    const boss=game.bosses[0], brain=game.bossBrains.get(boss);
+    const {x,y}=game.player;
+    brain.ready.fill(90);
+    Object.assign(game.stats,{armor:0, def:0, damageReduction:0, flee:0});
+    const step=frames=>{
+      for(let i=0;i<frames;i++) {
+        game.time+=1/60;
+        game.updateEnemies(1/60,1000/60);
+      }
+    };
+    const hit=(distance,action)=>{
+      Object.assign(boss,{x:x+distance,y,attackCd:0,losAt:0});
+      boss.setState("move");
+      const hp=game.hp=game.stats.maxHp;
+      step(1);
+      if(!boss.basicStrike) throw Error("No melee wind-up at "+distance);
+      if(game.hp!==hp) throw Error("Instant contact damage");
+      action?.();
+      step(13);
+      game.player.x=x;
+      return hp-game.hp;
+    };
+    const damage=hit(70);
+    game.stats.flee=1;
+    const dodge=hit(55);
+    game.stats.flee=0;
+    const escaped=hit(55,()=>{game.player.x=x-120});
+    const cast=hit(55,()=>{brain.gcd=0;brain.ready[0]=0});
+    game.state="paused";
+    return {damage,expected:Math.round(boss.damage*.30),dodge,escaped,cast,
+      optedIn:Object.values(t.Xe).filter(e=>e.bossMelee).map(e=>e.id)};
+  });
+  assert.ok(meleeChecks.damage>0);
+  assert.deepEqual(meleeChecks,{damage:meleeChecks.expected,expected:meleeChecks.expected,dodge:0,escaped:0,cast:0,optedIn:["doppelganger"]});
+  const rates = await measureFury(page);
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) <= 20,
+    `Expected ${expected} ms within one game tick, observed ${actual} ms`);
+  for (const run of rates) {
+    const rate=(run.enrage ? 2 : 1)*(run.frenzy ? 2 : 1);
+    assert.deepEqual(run.skills,["幽冥斬","狂怒","死靈瞬襲"]);
+    assert.equal(run.label,run.frenzy ? "狂怒 ×"+rate : "");
+    assert.deepEqual(run.casts.map(c=>c.name),[...run.frenzy?["Furia"]:[],"Tajo espectral","Tajo espectral"]);
+    const slashes=run.casts.slice(-2);
+    assert.equal(run.hits.length,2);
+    for (const [i,hit] of run.hits.entries()) near(hit-slashes[i].at,1050/rate);
+    near(run.hits[1]-run.hits[0],5000/rate);
+    for (const ms of run.animations) near(ms,450/rate);
+    assert.equal(run.animations.length,2);
+    const gap = run.melee.filter(h=>h.at>run.hits[0] && h.at<slashes[1].at);
+    assert.ok(gap.length >= 2, "no melee in skill gap: "+JSON.stringify(run));
+    near(gap[1].at-gap[0].at,1400/rate);
+    for (const hit of run.melee) {
+      assert.equal(hit.amount,run.damage*.30);
+      const swing=run.swings.filter(s=>s.at<hit.at).at(-1);
+      near(swing.ms,450/rate);
+      near(hit.at-swing.at,135/rate);
+    }
+  }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({setup,start,combat,ending}, null, 2));
+  console.log(JSON.stringify({setup,start,combat,ending,meleeChecks,rates}, null, 2));
 } finally {
   await browser?.close();
   server.kill();

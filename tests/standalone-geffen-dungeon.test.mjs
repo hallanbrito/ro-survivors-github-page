@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  GEFFEN_DUNGEON_MONSTERS as monsters, GEFFEN_DUNGEON_STAGE as stage,
+  GEFFEN_DUNGEON_MONSTERS as monsters, GEFFEN_DUNGEON_STAGE as stage, updateBossMelee,
 } from "../ro-survivors-frontend-2026-12-02/standalone-geffen-dungeon.js";
 
 const assets = new URL("../ro-survivors-frontend-2026-12-02/assets/", import.meta.url);
@@ -80,4 +80,46 @@ test("Geffen T4 covers levels 56 to 60 with each scheduled boss one level higher
   assert.deepEqual(levels.sort((a,b)=>a-b), [56,57,58,59,60]);
   assert.deepEqual(stage.bosses.map(({id})=>byId.get(id).level), [58,59,60]);
   assert.equal(stage.jobCap, 100);
+});
+
+test("only Doppelganger swings in melee, and a wall or a cast cancels contact", () => {
+  assert.deepEqual(monsters.filter(m=>m.bossMelee).map(m=>m.id), ["doppelganger"]);
+  const player={x:0,y:0}, hits=[], sounds=[];
+  const world={time:30, player, walk:{lineClear:()=>true}, hurtPlayer:damage=>hits.push(damage)};
+  const unit={def:monsters.find(m=>m.id==="doppelganger"), x:70,y:0,damage:134,
+    stopped:()=>false,face(){},setState(s){this.state=s},attackDuration:450,
+    sprite:{sheet:{action:()=>({sounds:{3:"sword"}})}}};
+  const step=()=>updateBossMelee(world,unit,player,{play:id=>sounds.push(id)});
+  function reset() {
+    Object.assign(unit,{state:"move",attackCd:0,busyUntil:0,blindUntil:0,hiddenUntil:0});
+    world.walk.lineClear=()=>true;
+  }
+  for (const cancel of [
+    ()=>{world.walk.lineClear=()=>false}, ()=>{unit.busyUntil=world.time+1},
+    ()=>{unit.blindUntil=world.time+1}, ()=>{unit.hiddenUntil=world.time+1}
+  ]) {
+    reset();
+    step();
+    assert.ok(unit.basicStrike);
+    cancel();
+    world.time+=.15;
+    step();
+    assert.ok(!unit.basicStrike);
+    assert.equal(hits.length,0);
+  }
+  reset();
+  world.walk.lineClear=()=>false;
+  step();
+  assert.equal(unit.attackCd,0);
+  world.walk.lineClear=()=>true;
+  step();
+  assert.equal(unit.attackCd,1.4);
+  world.time+=.13;
+  step();
+  assert.equal(hits.length,0);
+  world.time+=.01;
+  step();
+  step();
+  assert.deepEqual(hits,[134*.30]);
+  assert.equal(sounds.at(-1),"sword");
 });

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   activateBossFury, BOSS_FURY_MULTIPLIER, captureBossFury, restoreBossFury,
+  bossAttackRate, DOPPELGANGER_FRENZY as frenzy, expireDoppelgangerFrenzy,
   FURY_SECONDS, limitFuryDamage, inFuryBurst,
 } from "../ro-survivors-frontend-2026-12-02/standalone-boss-fury.js";
 
@@ -80,6 +81,69 @@ test("resume retains only the remaining fraction of a single burst and never hea
   assert.equal(restoreBossFury(game,boss(),{tierFury:true,furyLeft:500}),.6);
 });
 
+const doppelganger = () => ({...boss("mvp"), def:{id:"doppelganger", boss:"mvp"}});
+const arena = () => ({...stage(4), events:{onBosses() {}}, bosses:[]});
+
+test("Doppelganger Frenzy doubles only the attack rate and can overlap the half-HP burst", () => {
+  const game = arena(), enemy = doppelganger();
+  assert.equal(frenzy.can(game, boss()), false);
+  assert.equal(frenzy.can(game, boss("mvp")), false);
+  assert.equal(frenzy.can(game, enemy), true);
+  frenzy.run(game, enemy);
+  assert.equal(bossAttackRate(enemy), 2);
+  assert.deepEqual([enemy.damage, enemy.speedMult, enemy.hp], [91, 1.2, 1000]);
+  game.time += 1;
+  enemy.hp = 500;
+  assert.equal(activateBossFury(game, enemy), true);
+  assert.equal(inFuryBurst(game, enemy), true);
+  assert.equal(frenzy.can(game, enemy), false);
+  game.time = enemy.furyUntil;
+  assert.equal(bossAttackRate(enemy), 4);
+  assert.deepEqual([enemy.damage, enemy.speedMult], [182, 2.4]);
+  frenzy.run(game, enemy);
+  assert.equal(enemy.frenzyUntil, 545, "cannot stack with itself or extend the timer");
+  game.time = 545;
+  expireDoppelgangerFrenzy(game, enemy);
+  assert.equal(bossAttackRate(enemy), 2);
+  assert.deepEqual([enemy.damage, enemy.speedMult], [182, 2.4]);
+  game.time = 549.999;
+  assert.equal(frenzy.can(game, enemy), false);
+  game.time = 550;
+  assert.equal(frenzy.can(game, enemy), true);
+  frenzy.run(game, enemy);
+  assert.equal(bossAttackRate(enemy), 4);
+});
+
+test("Frenzy and its independent cooldown resume before and after half HP", () => {
+  for (const half of [false, true]) {
+    const game = arena(), first = doppelganger();
+    if (half) {
+      first.hp = 500;
+      activateBossFury(game, first);
+      game.time = first.furyUntil;
+    }
+    frenzy.run(game, first);
+    game.time += 2;
+    const saved = captureBossFury(game, first);
+    assert.equal(saved.frenzyLeft, 3);
+    assert.equal(saved.frenzyCooldownLeft, 8);
+    game.time = 620;
+    const restored = {...doppelganger(), hp:first.hp};
+    restoreBossFury(game, restored, saved);
+    assert.equal(bossAttackRate(restored), half ? 4 : 2);
+    game.time += 3;
+    expireDoppelgangerFrenzy(game, restored);
+    assert.equal(bossAttackRate(restored), half ? 2 : 1);
+    const cooldownOnly = captureBossFury(game, restored);
+    assert.equal(cooldownOnly.frenzyLeft, undefined);
+    const next = {...doppelganger(), hp:first.hp};
+    restoreBossFury(game, next, cooldownOnly);
+    assert.equal(frenzy.can(game, next), false);
+    game.time += 5;
+    assert.equal(frenzy.can(game, next), true);
+  }
+});
+
 test("Monk Fury uses the supplied PC client textures and Monk sound", () => {
   const assets=new URL("../ro-survivors-frontend-2026-12-02/assets/",import.meta.url);
   const read=file=>readFileSync(new URL(file,assets));
@@ -90,6 +154,24 @@ test("Monk Fury uses the supplied PC client textures and Monk sound", () => {
   assert.equal(report.outputs.length,8);
   for (const {file,sha256} of report.outputs) {
     assert.ok(file===manifest.sounds.monk_fury || Object.values(manifest.fxTextures).includes(file));
+    assert.equal(createHash("sha256").update(read(file)).digest("hex"),sha256);
+  }
+});
+
+test("the shared Bio Lab aura uses the original six frame sequence and 100 ms ACT delay", () => {
+  const assets = new URL("../ro-survivors-frontend-2026-12-02/assets/",import.meta.url);
+  const read = file => readFileSync(new URL(file,assets));
+  const manifest = JSON.parse(read("manifest.json"));
+  const sheet = JSON.parse(read(manifest.sprites.fx_biolab_aura));
+  const report = JSON.parse(read("sprites/biolab/import-provenance.json"));
+  assert.deepEqual(report.frames,[149,150,151,152,153,154]);
+  assert.deepEqual(report.verifiedAgainst,[146,147,148,149,150,151]);
+  assert.deepEqual(report.sources.map(entry=>entry.file.split("/").pop()),
+    ["seyren.spr","seyren.act","eremes.spr","eremes.act"]);
+  assert.deepEqual(sheet.actions.a0.dirs,[[0,1,2,3,4,5]]);
+  assert.equal(sheet.actions.a0.delay,100);
+  assert.equal(sheet.frames.length,6);
+  for (const {file,sha256} of report.outputs) {
     assert.equal(createHash("sha256").update(read(file)).digest("hex"),sha256);
   }
 });

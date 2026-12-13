@@ -15,6 +15,14 @@ const stages = {
     slots: { weapon: [4255], acc1: [4256], garment: [4375], shield: [4322] },
     names: { 4255: "獸人女戰士卡片", 4256: "獸人弓箭手卡片", 4375: "獸人寶寶卡片", 4322: "獸人戰士長卡片" },
   },
+  geffen_dungeon: {
+    mobs: { geffen_whisper: 4102, geffen_hunter_fly: 4115, geffen_ghoul: 4110,
+      marionette: 4113, deviruchi: 4122, nightmare: 4127 },
+    bosses: { nightmare_lord: 4166, mighty_deviruchi: 4204, doppelganger: 4142 },
+    slots: { head_top: [4122], armor: [4166], garment: [4113], shoes: [4204], weapon: [4142] },
+    names: { 4113: "傀儡娃娃卡片", 4122: "小惡魔卡片", 4127: "夢魘卡片", 4166: "七彩夢魘卡片",
+      4204: "狂暴小惡魔卡片", 4142: "死靈卡片" },
+  },
   glast_heim: {
     mobs: { skeleton: 4025, skel_soldier: 4086, skel_archer: 4094, zombie: 4038, whisper: 4102,
       ghoul: 4110, wraith: 4190, khalitzburg: 4136 },
@@ -29,7 +37,8 @@ export async function verifyMonsterCards(page, stage) {
   const result = await page.evaluate(async ({ stage, slots, names }) => {
     const t = window.__roTest, language = t.settings.lang;
     const hero = t.make("knight", stage + "-card-test");
-    if (stage === "glast_heim") Object.assign(hero, { glastRescued: true, advancedJob: "lord_knight" });
+    const geffen = stage === "geffen_dungeon", tier = geffen ? 4 : 3;
+    if (geffen || stage === "glast_heim") Object.assign(hero, { glastRescued: true, advancedJob: "lord_knight" });
     await t.start(hero, undefined, t.An, stage);
     const game = t.getWorld();
     await game.world3d.whenReady();
@@ -64,24 +73,49 @@ export async function verifyMonsterCards(page, stage) {
         image.src = t.cardImage(id);
         await image.decode();
         const card = t.Zt[id];
-        if (card.monster !== monster || card.tier !== 3 || image.naturalWidth !== 300 || image.naturalHeight !== 400)
+        if (card.monster !== monster || card.tier !== tier || image.naturalWidth !== 300 || image.naturalHeight !== 400)
           throw Error("Invalid monster card " + id);
         return [id, t.cardName(id)];
       }));
+      const previous = t.Pt().cards;
       t.Rw(hero, { stage, time: 60, kills: game.kills, level: 1, win: false, mvps: [],
         cards: picked, loot: [], eggs: [], baseExp: 0, jobExp: 0, killsBy: Object.fromEntries(game.killsBy) });
       const c = t.st(hero.id);
-      const gear = { weapon: 1105, armor: 2303, garment: 2503, acc1: 2609, acc2: 2608, head_top: 2255, shield: 2104 };
+      if (geffen) {
+        for (const [id, original] of [[4102, "whisper"], [4115, "hunter_fly"], [4110, "ghoul"]]) {
+          if (t.Zt[id].monster !== original || c.cards[id] !== (previous[id] ?? 0) + 1)
+            throw Error("Did not add Geffen drop to the original card stack " + id);
+        }
+      }
+      const gear = { shoes: 2404, weapon: 1105, armor: 2303, garment: 2503, acc1: 2609, acc2: 2608, head_top: 2255, shield: 2104 };
       for (const slot of Object.keys(slots)) {
         const id = gear[slot];
-        const item = { ...t.Lh(id, t.ig(id, 4)), quality: 4, tier: 3, refine: 0, affixes: [] };
+        const item = { ...t.Lh(id, t.ig(id, 4)), quality: 4, tier, refine: 0, affixes: [] };
         c.inventory.push(item);
         c.equipped[slot] = item.uid;
       }
       game.loadout = t.yg(c);
       game.recomputeStats();
       const before = game.stats;
-      if (!t.socketCard(c, c.equipped.weapon, 0, slots.acc1[0])) throw Error("Weapon accepted accessory card");
+      const timing = () => {
+        const basic = game.weapons.find(w => w.id === game.basicAttack), skill = t.we.firebolt.create();
+        // Keep one target in range and count successful swings on the normal update path.
+        const target = spawn("deviruchi");
+        target.hp = target.maxHp = 1e6;
+        game.rebuildGrid();
+        basic.timer = 0;
+        const swings = [];
+        for (let frame = 0; frame < 200 && swings.length < 3; frame++) {
+          const count = basic.casts;
+          basic.update(1 / 60, game);
+          if (basic.casts > count) swings.push(frame);
+        }
+        if (swings.length !== 3) throw Error("Failed to land three basic attacks: " + swings);
+        return [basic.cdTotal, swings[2] - swings[1], skill.finalCooldown(game), skill.finalCastTime(game)];
+      };
+      const originalTiming = geffen && timing();
+      const wrongCard = geffen ? 4127 : slots.acc1[0];
+      if (!t.socketCard(c, c.equipped.weapon, 0, wrongCard)) throw Error("Weapon accepted incompatible card");
       for (const [slot, ids] of Object.entries(slots)) {
         ids.forEach((id, index) => {
           const error = t.socketCard(c, c.equipped[slot], index, id);
@@ -93,6 +127,161 @@ export async function verifyMonsterCards(page, stage) {
       game.recomputeStats();
       const stats = game.stats;
       const common = { easy, misses, drops, cards, picked };
+      if (geffen) {
+        const result = { ...common, originalTiming, timing: timing(),
+          str: stats.str - before.str, flee: stats.flee - before.flee };
+        game.applyDarkLordSilence(3);
+        result.silence = game.buffs.get("silence").total;
+        game.buffs.delete("silence");
+        game.god = false;
+        game.pickShieldUntil = 0;
+        game.hitElementMult = () => 1;
+        function receive(target, roll, pure = false) {
+          window.__roCurseRoll = roll;
+          Object.assign(game.stats, { armor: 0, def: 0, flee: 0, damageReduction: 0 });
+          game.hp = game.stats.maxHp;
+          game.hurtPlayer(100, target, pure);
+          return game.stats.maxHp - game.hp;
+        }
+        const ghost = spawn("marionette"), brute = spawn("geffen_hunter_fly"), demon = spawn("deviruchi");
+        brute.def = t.Xe.lunatic;
+        result.incoming = [receive(ghost, 1), receive(ghost, 0, true), receive(brute, 1), receive(demon, 1)];
+        result.trueDamageCurse = [ghost.markSum(game.time), ghost.slowUntil - game.time];
+        receive(undefined, 0, true); // Environmental damage has no attacker to curse.
+        // Compare identical EXP inputs for both local and shared kill rewards.
+        function exp(id, shared) {
+          const enemy = spawn("deviruchi"), xp = game.charExp;
+          enemy.def = { ...enemy.def, id, level: 60, exp: 10 };
+          const base = xp.base, job = xp.job;
+          if (shared) game.payKill(enemy);
+          else game.forceKill(enemy);
+          return [xp.base - base, xp.job - job];
+        }
+        result.exp = [false, true].map(shared => {
+          const normal = exp("poring", shared);
+          return exp("lunatic", shared).map((n, i) => n / normal[i]);
+        });
+        function curse(roll) {
+          const enemy = spawn("deviruchi");
+          receive(enemy, roll);
+          return enemy.markSum(game.time);
+        }
+        result.withoutNightmare = [curse(.05999), curse(.06)];
+        // Swap headgear cards through the actual socket and save path.
+        const saved = t.st(c.id);
+        const error = t.socketCard(saved, saved.equipped.head_top, 0, 4127);
+        if (error) throw Error(error);
+        t.io(saved);
+        game.loadout = t.yg(t.st(c.id));
+        game.recomputeStats();
+        result.agi = game.stats.agi - before.agi;
+        game.applyDarkLordSilence(3);
+        result.noSilenceResist = game.buffs.get("silence").total;
+        game.buffs.delete("silence");
+        game.addBuff("slow", .5, 2);
+        result.slow = game.buffs.get("slow").total;
+        game.addBuff("slow", .5, 2, "brace");
+        result.selfSlow = game.buffs.get("slow").total;
+        result.withNightmare = [curse(.05999), curse(.06)];
+        game.god = true;
+        receive(demon, 0);
+        if (demon.markSum(game.time) || demon.slowUntil > game.time) throw Error("Invulnerability applied curse");
+        game.god = false;
+        demon.hp = demon.maxHp = 10000;
+        function hit() {
+          const hp = demon.hp;
+          game.damageEnemy(demon, 100, { final: true, src: game.basicAttack });
+          return hp - demon.hp;
+        }
+        result.outgoing = [hit()];
+        receive(demon, 0);
+        result.outgoing.push(hit());
+        game.time += 2;
+        receive(demon, 0);
+        result.duration = [demon.markUntil - game.time, demon.slowUntil - game.time];
+        game.time += 2.5;
+        result.outgoing.push(hit());
+        game.time += 1.5;
+        result.outgoing.push(hit());
+        // The card refreshes the same vulnerability as Napalm Vulcan, keeping the stronger mark.
+        game.applyStatus(demon, { src: "napalm", mark: .2, markTime: 4 });
+        receive(demon, 0);
+        result.outgoing.push(hit());
+        game.applyStatus(demon, { src: "napalm", mark: .3, markTime: 4 });
+        receive(demon, 0);
+        result.outgoing.push(hit());
+
+        // Move one monster at a time, clear of the crowd and without boss skill casts.
+        result.curseMovement = ["deviruchi", "nightmare_lord", "doppelganger"].map(id => {
+          const target = spawn(id), others = game.enemies;
+          const start = game.time;
+          game.enemies = [target];
+          game.bossBrains.delete(target);
+          function distance() {
+            target.x = game.player.x + 88;
+            target.y = game.player.y;
+            target.kx = target.ky = 0;
+            target.setState("move");
+            const x = target.x;
+            game.updateEnemies(.05, 50);
+            return x - target.x;
+          }
+          try {
+            const base = distance();
+            if (base <= 0) throw Error("No baseline movement for " + id);
+            receive(target, 0);
+            return [0, 2, 4].map(elapsed => {
+              game.time = start + elapsed;
+              return [Number((distance() / base).toFixed(4)), target.markSum(game.time)];
+            });
+          } finally {
+            game.enemies = others;
+            game.time = start;
+          }
+        });
+        // Exercise the actual miss path with the socketed card and native Mirror Image.
+        const attacker = spawn("deviruchi"), boss = spawn("doppelganger");
+        game.rebuildGrid();
+        const ninja = t.we.mirror_image.create();
+        const player = game.player;
+        const dodge = () => game.hurtPlayer(10, attacker);
+        const check = (pass, msg) => { if (!pass) throw Error("Marionette: " + msg); };
+        game.hp = Math.floor(game.stats.maxHp / 2);
+        game.stats.flee = 1;
+        game.hurtPlayer(5, attacker, true);
+        check(!player.mirrorDecoy, "true damage triggered a clone");
+        const hp = game.hp, start = game.time;
+        dodge();
+        const decoy = player.mirrorDecoy;
+        check(game.hp === hp && decoy?.hp === game.stats.maxHp, "expected a full-health clone on dodge");
+        check(game.chaseTarget(attacker) === decoy && game.chaseTarget(boss) === player, "incorrect targets");
+        check(!ninja.fire(game), "Ninja skill replaced card clone");
+        game.time = start + 1;
+        game.updateFxList(1000);
+        dodge();
+        check(player.mirrorDecoy === decoy && game.fx.filter(f => f.decoy && !f.decoy.dead).length === 1, "duplicate clones");
+        check(game.snapshot().marionetteLeft === 7, "wrong remaining cooldown in save");
+        game.time = start + 2;
+        game.updateFxList(1000);
+        check(!player.mirrorDecoy && game.chaseTarget(attacker) === player, "clone did not expire");
+        game.time = start + 7.99;
+        dodge();
+        check(!player.mirrorDecoy, "cooldown ended before 8 s");
+        game.time = start + 8;
+        dodge();
+        check(player.mirrorDecoy && player.mirrorDecoy !== decoy, "no second clone at 8 s");
+        player.mirrorDecoy.hit(game.stats.maxHp);
+        game.updateFxList(300);
+        game.time = start + 16;
+        check(ninja.fire(game), "could not cast Ninja skill");
+        const active = player.mirrorDecoy;
+        dodge();
+        check(active && player.mirrorDecoy === active, "card replaced Ninja clone");
+        active.hit(active.maxHp);
+        dodge();
+        check(player.mirrorDecoy && player.mirrorDecoy !== active, "blocked dodge spent cooldown");
+        return result;
+      }
       function gems(id, roll) {
         window.__roExtraGemRoll = roll;
         return kill(id).filter(p => p.kind.startsWith("gem_")).length;
@@ -179,6 +368,7 @@ export async function verifyMonsterCards(page, stage) {
     } finally {
       t.settings.lang = language;
       delete window.__roCardDropRoll;
+      delete window.__roCurseRoll;
       delete window.__roExtraGemRoll;
       t.close();
     }
@@ -189,7 +379,28 @@ export async function verifyMonsterCards(page, stage) {
   assert.equal(result.drops.length, Object.keys(fixture.mobs).length + Object.keys(fixture.bosses).length);
   assert.deepEqual(result.picked, result.drops.map(([, id]) => id));
   assert.deepEqual(Object.fromEntries(result.cards), fixture.names);
-  if (stage === "labyrinth") {
+  if (stage === "geffen_dungeon") {
+    assert.equal(result.str, 1);
+    assert.equal(result.agi, 1);
+    assert.ok(Math.abs(result.flee - .03) < .00001);
+    assert.deepEqual(result.incoming, [100, 100, 120, 100]);
+    assert.deepEqual([result.silence, result.noSilenceResist, result.slow, result.selfSlow], [1.5, 3, 1, 2]);
+    assert.deepEqual(result.trueDamageCurse, [.25, 4]);
+    assert.deepEqual(result.withoutNightmare, [.25, 0]);
+    assert.deepEqual(result.withNightmare, result.withoutNightmare, "Nightmare must not change the curse chance");
+    assert.deepEqual(result.duration, [4, 4]);
+    assert.deepEqual(result.outgoing, [100, 125, 125, 100, 125, 130]);
+    const normal = [[.5, .25], [.5, .25], [1, 0]];
+    const boss = [[.5, .25], [1, .25], [1, 0]];
+    assert.deepEqual(result.curseMovement, [normal, boss, boss]);
+    for (const rate of result.exp.flat()) assert.ok(Math.abs(rate - 1.1) < .00001);
+    assert.ok(result.originalTiming[0] > 0);
+    assert.ok(Math.abs(result.originalTiming[0] / result.timing[0] - 1.15) < .00001);
+    assert.ok(result.timing[1] < result.originalTiming[1]);
+    for (const [interval, frames] of [result.timing, result.originalTiming])
+      assert.ok(Math.abs(frames - interval * 60) <= 1);
+    assert.deepEqual(result.originalTiming.slice(2), result.timing.slice(2));
+  } else if (stage === "labyrinth") {
     assert.deepEqual(result.gemCounts, [2, 2, 1]);
     assert.deepEqual(result.effects, [3, 3, .01, .03, .1, .02, .1]);
     assert.equal(result.healed, 2);

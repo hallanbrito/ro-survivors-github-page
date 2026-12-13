@@ -85,12 +85,15 @@ try {
   assert.equal(main.split(gearRoll).length-1,1);
   const cardRoll="o&&ge()<u&&";
   assert.equal(main.split(cardRoll).length-1,1);
+  const curseRoll="if (ge() >= chance) return;";
+  assert.equal(main.split(curseRoll).length-1,1);
   const gemRoll="ge() < chance ? E(M) : 0";
   assert.equal(main.split(gemRoll).length-1,1);
   const pullRoll="const i=ge()*Math.PI*2,r=ge()*s*.18;";
   assert.equal(main.split(pullRoll).length-1,1);
   const instrumented=main.replace(petRoll,"(window.__roPetDropRoll??ge())<un(!!e.def.boss)*c")
     .replace(cardRoll,"o&&(window.__roCardDropRoll??ge())<u&&")
+    .replace(curseRoll,"if ((window.__roCurseRoll ?? ge()) >= chance) return;")
     .replace(gemRoll,"(window.__roExtraGemRoll??ge()) < chance ? E(M) : 0")
     .replace(gearRoll,"(window.__roGearDropRoll??ge())<ry(gear.id,gear.rate,f)*i")
     .replace(pullRoll,"const i=(window.__roPullRoll??ge())*Math.PI*2,r=(window.__roPullRoll??ge())*s*.18;");
@@ -686,7 +689,7 @@ try {
   assert.deepEqual(report.persisted.pet,{intimacy:910,at:1,name:'Existing snake pet'});
   assert.ok(report.persisted.dyes.includes('Shadow'));
   // This fixture adds cards and socketed gear to the shared stash. Run it last.
-  for (const stage of ["labyrinth", "orc_village", "glast_heim"]) {
+  for (const stage of ["labyrinth", "orc_village", "glast_heim", "geffen_dungeon"]) {
     report[stage + "Cards"] = await verifyMonsterCards(page, stage);
   }
   assert.deepEqual(errors,[]);

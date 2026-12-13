@@ -3,6 +3,9 @@ export const GEFFEN_DUNGEON_ID = "geffen_dungeon";
 // The terrain is gef_dun01, but the entire combat roster comes from gef_dun02
 // in navi_mob_tw.lub. Preserve the stats of the three sprites used in earlier stages.
 const whisper = "geffen_whisper", fly = "geffen_hunter_fly";
+// Match the boss's stopping distance. The sword sound starts on frame 3
+// of its ten-frame attack, so damage is checked at that point in the swing.
+const doppelgangerMelee = Object.freeze({ reach: 40, interval: 1.4, multiplier: .30, impact: .30 });
 export const GEFFEN_DUNGEON_MONSTERS = [
   { id: whisper, name: "Dungeon Whisper", sprite: "whisper", level: 56, hp: 2080, speed: 108, damage: 28, exp: 14, radius: 15, undead: true },
   { id: fly, name: "Dungeon Hunter Fly", sprite: "hunter_fly", level: 57, hp: 1890, speed: 144, damage: 30, exp: 16, radius: 13 },
@@ -12,8 +15,42 @@ export const GEFFEN_DUNGEON_MONSTERS = [
   { id: "nightmare", name: "Nightmare", level: 58, hp: 3050, speed: 138, damage: 34, exp: 18, radius: 22 },
   { id: "nightmare_lord", name: "Nightmare Lord", sprite: "nightmare", level: 58, hp: 1450000, speed: 115, damage: 96, exp: 1000, radius: 32, scale: 1.35, boss: "mini" },
   { id: "mighty_deviruchi", name: "Mighty Deviruchi", sprite: "deviruchi", level: 59, hp: 1850000, speed: 105, damage: 110, exp: 1400, radius: 28, scale: 1.65, boss: "mini" },
-  { id: "doppelganger", name: "Doppelganger", level: 60, hp: 3800000, speed: 108, damage: 134, exp: 3600, radius: 31, scale: 1.5, boss: "mvp", lootRolls: 2 },
+  { id: "doppelganger", name: "Doppelganger", level: 60, hp: 3800000, speed: 108, damage: 134, exp: 3600, radius: 31, scale: 1.5, boss: "mvp", lootRolls: 2, bossMelee: doppelgangerMelee },
 ];
+
+// Skill AI runs first. A cast, phase change or loss of control can cancel a
+// pending hit. The shared attackCd clock already scales with both speed buffs.
+export function updateBossMelee(game, enemy, target, audio) {
+  const melee = enemy.def.bossMelee;
+  if (!melee) return;
+  const now = game.time, pending = enemy.basicStrike;
+  if (enemy.dead || enemy.removed || enemy.busyUntil >= now || enemy.furyUntil > now ||
+      enemy.hiddenUntil > now || enemy.stopped(now) || enemy.blindUntil > now ||
+      !target || target.dead || (target === game.player && game.hiddenUntil > now)) {
+    enemy.basicStrike = null;
+    return;
+  }
+  if (pending) {
+    if (now + 1e-9 < pending.at) return;
+    enemy.basicStrike = null;
+    if (pending.target !== target || enemy.state !== "attack") return;
+    const sound = Object.values(enemy.sprite.sheet.action("attack").sounds)[0];
+    if (sound) audio.play(sound, .35, 3);
+  } else if (enemy.attackCd > 1e-9 || enemy.state !== "move") return;
+
+  const dx = target.x - enemy.x, dy = target.y - enemy.y;
+  if (Math.hypot(dx, dy) > enemy.def.radius + melee.reach ||
+      (game.walk && !game.walk.lineClear(enemy.x, enemy.y, target.x, target.y))) return;
+  if (pending) {
+    // Party members resolve their own incoming hits, just like ordinary melee.
+    if (target === game.player) game.hurtPlayer(enemy.damage * melee.multiplier, enemy);
+    return;
+  }
+  enemy.attackCd = melee.interval;
+  enemy.basicStrike = { target, at: now + enemy.attackDuration * melee.impact / 1000 };
+  enemy.face(dx, dy);
+  enemy.setState("attack");
+}
 
 export const GEFFEN_DUNGEON_NAMES_ZH = {
   "Mazmorra de Geffen 2F": "吉芬地下密穴 2 樓", "Patio sureste": "東南庭院", "Geffen 2F": "吉芬密穴",
@@ -21,7 +58,7 @@ export const GEFFEN_DUNGEON_NAMES_ZH = {
   Deviruchi: "小惡魔", Nightmare: "夢魘", "Nightmare Lord": "夢魘領主", "Mighty Deviruchi": "雄壯小惡魔",
   Doppelganger: "死靈", "Paso de pesadilla": "夢魘瞬襲", "Noche sin luna": "無月之夜",
   "Tridente oscuro": "暗黑三叉戟", "Llamada infernal": "召喚小惡魔", "Tajo espectral": "幽冥斬",
-  "Espada gemela": "殘影雙斬", "Paso espectral": "死靈瞬襲", "Cruz espectral": "死靈十字斬",
+  "Paso espectral": "死靈瞬襲", "Cruz espectral": "死靈十字斬",
 };
 
 export const GEFFEN_DUNGEON_STAGE = {

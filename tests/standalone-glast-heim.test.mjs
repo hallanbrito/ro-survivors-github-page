@@ -173,7 +173,7 @@ test("area silence warns at a fixed point, interrupts skills and keeps basic att
   const methods = vm.runInContext("({" + main.slice(weaponStart, weaponEnd)
     .replace(/\n(canUseRunWeapon|updateRunWeapons|renderSilenceMark)\(/g, ",\n$1(") + "})", scope);
   const game = {
-    ...methods, player: { dead: false }, basicAttack: "sword",
+    ...methods, player: { dead: false }, basicAttack: "sword", stats: { ext: {} },
     addBuff: (id, value, duration, skill) => buffs.set(id, { value, duration, skill }),
     buffValue: id => buffs.get(id)?.value ?? 0,
     weapons: [
@@ -198,4 +198,8 @@ test("area silence warns at a fixed point, interrupts skills and keeps basic att
   buffs.delete("silence");
   game.updateRunWeapons(0.25);
   assert.deepEqual(updates, ["sword", "sword", "bash"]);
+  game.stats.ext.silenceResist = .5;
+  zones[0].hit();
+  assert.equal(buffs.get("silence").duration, 1.5);
+  assert.deepEqual(casts, [false, false]);
 });

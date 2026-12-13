@@ -284,7 +284,8 @@
     "nightmare": "sprites/geffen_dungeon/nightmare.json",
     "deviruchi": "sprites/geffen_dungeon/deviruchi.json",
     "marionette": "sprites/geffen_dungeon/marionette.json",
-    "doppelganger": "sprites/geffen_dungeon/doppelganger.json"
+    "doppelganger": "sprites/geffen_dungeon/doppelganger.json",
+    "fx_biolab_aura": "sprites/biolab/fx_biolab_aura.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
@@ -14322,6 +14323,78 @@
         "_______________________",
         "Type: Card",
         "Compound on: Garment",
+        "Weight: 1"
+      ]
+    },
+    "4113": {
+      "name": "Marionette Card",
+      "image": "cards/4113.png",
+      "description": [
+        "Flee +3%.",
+        "Dodging creates a clone with 100% of your max HP for 2 seconds. Cooldown: 8 seconds.",
+        "Only one clone can exist at a time, including the Ninja's Mirror Image.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Garment",
+        "Weight: 1"
+      ]
+    },
+    "4122": {
+      "name": "Deviruchi Card",
+      "image": "cards/4122.png",
+      "description": [
+        "STR +1.",
+        "Reduces the duration of enemy silence by 50%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Headgear",
+        "Weight: 1"
+      ]
+    },
+    "4127": {
+      "name": "Nightmare Card",
+      "image": "cards/4127.png",
+      "description": [
+        "AGI +1.",
+        "Reduces the duration of enemy slows by 50%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Headgear",
+        "Weight: 1"
+      ]
+    },
+    "4166": {
+      "name": "Nightmare Terror Card",
+      "image": "cards/4166.png",
+      "description": [
+        "6% chance when taking damage to curse the attacker, increasing damage taken by 25% for 4 seconds.",
+        "Movement speed -50% for 4 seconds (2 seconds for bosses). The damage increase does not stack with Napalm Vulcan.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Armor",
+        "Weight: 1"
+      ]
+    },
+    "4204": {
+      "name": "Mini Demon Card",
+      "image": "cards/4204.png",
+      "description": [
+        "Base and Job EXP from Brutes +10%.",
+        "Damage taken from Brutes +20%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Shoes",
+        "Weight: 1"
+      ]
+    },
+    "4142": {
+      "name": "Doppelganger Card",
+      "image": "cards/4142.png",
+      "description": [
+        "Basic attack speed +15%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Weapon",
         "Weight: 1"
       ]
     }
