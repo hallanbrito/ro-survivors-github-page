@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 import {createPartyServer} from "../server/party-server.mjs";
 import {runPartyHealingChecks} from "./fixtures/party-healing-checks.mjs";
+import {runPartyMirrorChecks} from "./fixtures/party-mirror-checks.mjs";
 import {createTownChatRelay} from "../server/town-chat-relay.mjs";
 import {createChatIdentity} from "../ro-survivors-frontend-2026-12-02/standalone-town-chat-protocol.js";
 import {createLegacyChatProbe,runPartyPublicChatChecks} from "./fixtures/party-public-chat-checks.mjs";
@@ -41,6 +42,7 @@ const hook=`
 // Bound the rendering budget of each real client on shared CI workers.
 Be.fpsCap=true;Be.fpsLimit=15;
 window.__partyTest={
+ stageId:index=>We[index].id,
  frameLimit:()=>Es.ticker.maxFPS,
  lobby:()=>ce,world:()=>W,launch:()=>standalonePartyLaunch,jobs:()=>[...Wt,...za].map(job=>job.id),mvpDuration:()=>tb,lootCatalog:()=>({card:Number(Object.keys(Zt)[0]),egg:Number(Object.keys(B5)[0])}),
  character:()=>st(window.__partyCharacter),
@@ -173,8 +175,8 @@ try{
   // The leader reuses the native stage picker, limited to original co-op stages, Pyramid, Orc Village and Labyrinth Forest.
   assert.equal(await b.page.locator('[data-party-action="trip"]').count(),0);
   await a.page.locator('[data-party-action="trip"]').click();await a.page.locator('#stages:not(.hidden)').waitFor();
-  assert.deepEqual(await a.page.locator('#stg-list .stg-card').evaluateAll(cards=>cards.map(card=>Number(card.dataset.i))),[0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
-  assert.equal(await a.page.locator('#stg-list .stg-card').count(),PARTY_STAGES.length);
+  const availableStages=await a.page.locator('#stg-list .stg-card').evaluateAll(cards=>cards.map(card=>window.__partyTest.stageId(card.dataset.i)));
+  assert.deepEqual(availableStages.sort(),[...PARTY_STAGES].sort());
   assert.doesNotMatch(await a.page.locator('#stg-list .stg-card[data-i="11"]').getAttribute('class'),/\bsoon\b/,'Orc Village is no longer coming soon');
   assert.doesNotMatch(await a.page.locator('#stg-list .stg-card[data-i="12"]').getAttribute('class'),/\bsoon\b/,'Labyrinth Forest is no longer coming soon');
   await a.page.screenshot({path:fileURLToPath(new URL("party-stage-picker.png",results)),animations:"disabled"});
@@ -325,6 +327,7 @@ try{
     stopRelay:async()=>chatRelay.close(),startRelay:async()=>{chatRelay=await createTownChatRelay(relayOptions);}});
   for(const person of people)await person.page.evaluate(()=>{const w=window.__partyTest.world();w.spawn=()=>{};for(const weapon of w.weapons)weapon.timer=99999;});
   await runPartyHealingChecks(people,report);
+  await runPartyMirrorChecks(people,hostOf,report);
   // Weapons are off and an MVP is spawned next, so on a slow runner the boss and
   // leftover mobs can wipe the party before the level-up step. Stay invulnerable
   // until the rescue check deliberately downs one player.

@@ -27,6 +27,8 @@ function replicaGame(def) {
     H: { play() {} },
     ze() {},
     canPyramidMeleeHit: () => true,
+    // No Mirror Image clone is out in these checks.
+    mirrorDecoyFor$: () => null,
   };
   vm.runInNewContext(followHost, context);
   const game = {

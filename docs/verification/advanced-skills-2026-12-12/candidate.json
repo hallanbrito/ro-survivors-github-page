@@ -298,7 +298,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 543,
+                "primaryHpLost": 526,
                 "secondaryHits": 1
               }
             },
@@ -922,7 +922,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 4,
-                "primaryHpLost": 45,
+                "primaryHpLost": 46,
                 "secondaryHits": 4
               }
             },
@@ -988,7 +988,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 29,
+                "primaryHpLost": 31,
                 "secondaryHits": 1
               }
             },
@@ -1053,7 +1053,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 75,
+                "primaryHpLost": 69,
                 "secondaryHits": 1
               }
             },
@@ -1264,7 +1264,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 5,
-                "primaryHpLost": 103,
+                "primaryHpLost": 99,
                 "secondaryHits": 0
               }
             },
@@ -1599,7 +1599,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 2,
-                "primaryHpLost": 76,
+                "primaryHpLost": 75,
                 "secondaryHits": 2
               }
             },
@@ -1664,7 +1664,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 29,
+                "primaryHpLost": 31,
                 "secondaryHits": 1
               }
             },
@@ -1725,7 +1725,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 3,
-                "primaryHpLost": 74,
+                "primaryHpLost": 70,
                 "secondaryHits": 3
               }
             },
@@ -1941,7 +1941,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 2,
-                "primaryHpLost": 75,
+                "primaryHpLost": 73,
                 "secondaryHits": 2
               }
             },
@@ -2006,7 +2006,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 40,
+                "primaryHpLost": 41,
                 "secondaryHits": 1
               }
             },
@@ -2067,7 +2067,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 3,
-                "primaryHpLost": 71,
+                "primaryHpLost": 72,
                 "secondaryHits": 3
               }
             },
@@ -2597,7 +2597,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 86,
+                "primaryHpLost": 95,
                 "secondaryHits": 0
               }
             },
@@ -2647,7 +2647,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 80,
+                "primaryHpLost": 75,
                 "secondaryHits": 1
               }
             },
@@ -2708,7 +2708,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 6,
-                "primaryHpLost": 119,
+                "primaryHpLost": 117,
                 "secondaryHits": 0
               }
             },
@@ -2758,7 +2758,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 75,
+                "primaryHpLost": 86,
                 "secondaryHits": 1
               }
             },
@@ -2860,7 +2860,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 103,
+                "primaryHpLost": 97,
                 "secondaryHits": 1
               }
             },
@@ -3159,7 +3159,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 31,
+                "primaryHpLost": 32,
                 "secondaryHits": 1
               }
             },
@@ -3585,7 +3585,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 97,
+                "primaryHpLost": 99,
                 "secondaryHits": 1
               }
             },
@@ -3688,7 +3688,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 73,
+                "primaryHpLost": 77,
                 "secondaryHits": 1
               }
             },
@@ -3896,7 +3896,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 4,
-                "primaryHpLost": 97,
+                "primaryHpLost": 103,
                 "secondaryHits": 4
               }
             },
@@ -4020,7 +4020,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 4,
-                "primaryHpLost": 73,
+                "primaryHpLost": 71,
                 "secondaryHits": 4
               }
             },
@@ -4251,15 +4251,15 @@
   ],
   "environment": "native game combat",
   "passed": true,
-  "url": "http://127.0.0.1:58939/",
-  "sourceSha256": "0295856116ab1ec5556eb6f357903b2157aa753668ca5182fe00a3e5d040e4a8",
+  "url": "http://127.0.0.1:60772/",
+  "sourceSha256": "c3a7f6333f77013c7978bb7f2ce821ae0ad3f7fdfa51a12cab728641125187e4",
   "sourceHashes": {
-    "build/main-B5fPZH1M.js": "0295856116ab1ec5556eb6f357903b2157aa753668ca5182fe00a3e5d040e4a8",
-    "build/soul_linker-JI7_ZzFw.js": "38f4bf7d369fa070123e7bf9866dd76fdebc0e6e46928479a9967eac7a86aade",
+    "build/main-B5fPZH1M.js": "c3a7f6333f77013c7978bb7f2ce821ae0ad3f7fdfa51a12cab728641125187e4",
+    "build/soul_linker-JI7_ZzFw.js": "161f352e31db5ee00397d0dc4b4ed60a497e0dcb6402829fc3084522f1e570da",
     "standalone-advanced-skills.js": "6cf2e634537b2d9e0371a28602e407a752eef75d76e61f228a64fcea1ef82ce1"
   },
   "reference": "working-tree",
-  "baseRevision": "098ca645db69d362a33a94166eadae7904a14ab7",
-  "completedAt": "2026-12-12T09:51:16.324Z",
+  "baseRevision": "00ae60e1ff4eed886912f6a06a31a9d574159947",
+  "completedAt": "2026-12-12T10:06:38.972Z",
   "pageErrors": []
 }

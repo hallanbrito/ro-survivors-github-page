@@ -32,6 +32,28 @@ export function createSharedPartyLoot(game) {
   };
 }
 
+// Festival balls are personal boss rewards, independent of pickup distance or
+// the replica seeing the killing blow. Carry the full ledger so reconnects and
+// the final packet also cover bosses that disappeared between snapshots.
+export function partyFestivalState(game) {
+  return game.standaloneParty && game.localStageLoot && game.script.season
+    ? {balls:[...game.runBalls]} : {};
+}
+
+export function syncPartyFestivalBalls(game, balls) {
+  if (!game.standaloneParty || !game.localStageLoot || !game.script.season
+    || !Array.isArray(balls) || balls.length > 32 || balls.some(ball => ![0,1,2].includes(ball))) return;
+  game.partyFestivalSynced = true;
+  // Merge counts, keeping rewards already observed locally when a newer host
+  // has an older snapshot. Repeated snapshots must never duplicate rewards.
+  const remaining = [0,0,0];
+  for (const ball of game.runBalls) remaining[ball]++;
+  for (const ball of balls) {
+    if (remaining[ball] > 0) remaining[ball]--;
+    else game.runBalls.push(ball);
+  }
+}
+
 // Announcement for a battle-host change the room service made because the
 // host's tab went to the background. Returns null for other handoffs, which
 // keep their original "the leader left" wording.

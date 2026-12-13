@@ -1,16 +1,16 @@
 # 進階二轉技能實測紀錄
 
-線上基準：b3869e0。本機修正基準：098ca64。
+對照版本：00ae60e。修正版基準：00ae60e。
 檢查 13 條路線、78 個職業技能欄位，共 73 種不同技能；修正後 546 組檢查通過。
 
-線上基準有 7 種技能的部分效果未通過；修正後均通過。本報告保存發布前的對照結果，發布狀態以部署紀錄為準。
+對照版本有 9 種技能的部分效果未通過；修正後均通過。本報告保存發布前的對照結果，發布狀態以部署紀錄為準。
 
 ## 各路線結果
 
-| 職業 | 線上基準完整通過 | 本機修正後 | 線上基準未通過項目 |
+| 職業 | 對照版本完整通過 | 本機修正後 | 對照版本未通過項目 |
 | --- | --- | --- | --- |
-| 騎士領主 | 6/6 | 6/6 | — |
-| 聖殿十字軍 | 6/6 | 6/6 | — |
+| 騎士領主 | 5/6 | 6/6 | 雙劍挌擋 |
+| 聖殿十字軍 | 5/6 | 6/6 | 捨命攻擊 |
 | 超魔導師 | 6/6 | 6/6 | — |
 | 智者 | 6/6 | 6/6 | — |
 | 神射手 | 6/6 | 6/6 | — |
@@ -179,7 +179,7 @@
 
 ## 原始證據
 
-- [線上基準 JSON](published-before.json)
+- [對照版本 JSON](published-before.json)
 - [本機修正後 JSON](candidate.json)
 - JSON 包含每項檢查的通過／失敗、可重現錯誤與前後數值證據，以及三個原生程式檔的 SHA-256。
 
@@ -190,8 +190,8 @@ RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/candidate/ npm run test:adva
 node scripts/report-advanced-skill-audit.mjs docs/verification/advanced-skills-2026-12-12/published-before.json test-results/advanced-skill-effects/candidate/verification.json test-results/advanced-skill-effects/report.md
 ```
 
-部署後，以與線上相同的程式版本執行：
+部署後，將 RO_PREVIEW_URL 設為相同提交的網站網址，再執行：
 
 ```sh
-RO_AUDIT_URL=https://irons163.github.io/ro-survivors-github-page/ RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/published-final/ npm run test:advanced:effects
+RO_AUDIT_URL="$RO_PREVIEW_URL" RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/published-final/ npm run test:advanced:effects
 ```

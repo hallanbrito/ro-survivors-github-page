@@ -42,6 +42,48 @@ export function canPyramidStep(walk, x, y, nextX, nextY, cellSize = 32) {
     || walk.walkable(nextX, y) && walk.walkable(x, nextY);
 }
 
+// Collision treats an actor as a point, so without a margin a body drawn
+// around that point sinks half into the wall beside it. Keep Pyramid actors
+// half a cell away from blocked cells and wall corners. The point never
+// leaves its own walkable cell, and a one-cell corridor keeps its centre line.
+export function pyramidClearance(walk, x, y, cellSize = 32, radius = cellSize / 2) {
+  if (!walk.walkable(x, y)) return [x, y];
+  const cx = Math.floor(x / cellSize), cy = Math.floor(y / cellSize);
+  const open = (dx, dy) => walk.walkable((cx + dx + .5) * cellSize, (cy + dy + .5) * cellSize);
+  const left = cx * cellSize, top = cy * cellSize, right = left + cellSize, bottom = top + cellSize;
+  const keep = (value, low, high, lowOpen, highOpen) => {
+    const min = lowOpen ? -Infinity : low + radius, max = highOpen ? Infinity : high - radius;
+    return min > max ? (low + high) / 2 : Math.min(max, Math.max(min, value));
+  };
+  x = keep(x, left, right, open(-1, 0), open(1, 0));
+  y = keep(y, top, bottom, open(0, -1), open(0, 1));
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    if (open(dx, dy) || !open(dx, 0) || !open(0, dy)) continue;
+    const px = dx < 0 ? left : right, py = dy < 0 ? top : bottom;
+    let ox = x - px, oy = y - py, distance = Math.hypot(ox, oy);
+    if (distance >= radius) continue;
+    if (distance === 0) { ox = -dx; oy = -dy; distance = Math.SQRT2; }
+    x = px + ox / distance * radius;
+    y = py + oy / distance * radius;
+  }
+  return [x, y];
+}
+
+// Dash and leap skills place the player directly (Charge Attack, Shield
+// Charge, New Moon Kick), checking only where they land. After each tick,
+// undo any part of the player's move that entered or crossed a Pyramid wall:
+// the player stops at the wall instead of appearing on its far side. Walking
+// is already swept, never ends inside a wall and moves less than a cell per
+// tick, so it is left alone; jumping a wall takes a move of more than a cell.
+export function keepPyramidPlayerOnSide(game, x, y, cellSize = 32) {
+  const walk = game.walk, player = game.player;
+  if (game.stageId !== "pyramid" || !walk || !player || !walk.walkable(x, y)) return false;
+  if (walk.walkable(player.x, player.y) && (Math.hypot(player.x - x, player.y - y) <= cellSize
+      || walk.lineClear(x, y, player.x, player.y))) return false;
+  [player.x, player.y] = walk.resolveSwept(x, y, player.x, player.y);
+  return true;
+}
+
 export function pyramidSummonId(game, boss, id) {
   return game.stageId === "pyramid" && boss.def.id === "osiris" && id === "zombie" ? "mummy" : id;
 }

@@ -18,11 +18,11 @@ const passed=skill=>skill.checks.every(check=>check.passed);
 const failedIds=[...new Set(before.failures.map(f=>f.id))];
 const text=[
  '# 進階二轉技能實測紀錄','',
- `線上基準：${before.reference}。本機修正基準：${after.baseRevision.slice(0,7)}。`,
+ `對照版本：${before.reference === "working-tree" ? before.baseRevision.slice(0,7) : before.reference}。修正版基準：${after.baseRevision.slice(0,7)}。`,
  `檢查 13 條路線、78 個職業技能欄位，共 73 種不同技能；修正後 ${after.checks} 組檢查通過。`,'',
- `線上基準有 ${failedIds.length} 種技能的部分效果未通過；修正後均通過。本報告保存發布前的對照結果，發布狀態以部署紀錄為準。`,'',
+ `對照版本有 ${failedIds.length} 種技能的部分效果未通過；修正後均通過。本報告保存發布前的對照結果，發布狀態以部署紀錄為準。`,'',
  '## 各路線結果','',
- line('職業','線上基準完整通過','本機修正後','線上基準未通過項目'),
+ line('職業','對照版本完整通過','本機修正後','對照版本未通過項目'),
  '| --- | --- | --- | --- |',
  ...after.routes.map(route=>{
   const old=before.routes.find(r=>r.job===route.job&&r.gender===route.gender);
@@ -41,7 +41,7 @@ const text=[
   ...route.skills.map(skill=>line(skill.branch+'／第'+skill.layer+'層',skill.name,passed(skill)?'通過':'未通過',skill.checks.map(check=>check.name).join('；'))),''
  ]),
  '## 原始證據','',
- `- [線上基準 JSON](${link(beforePath)})`,
+ `- [對照版本 JSON](${link(beforePath)})`,
  `- [本機修正後 JSON](${link(afterPath)})`,
  '- JSON 包含每項檢查的通過／失敗、可重現錯誤與前後數值證據，以及三個原生程式檔的 SHA-256。','',
  '## 重跑','',
@@ -49,9 +49,9 @@ const text=[
  'RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/candidate/ npm run test:advanced:effects',
  `node scripts/report-advanced-skill-audit.mjs ${beforePath} test-results/advanced-skill-effects/candidate/verification.json test-results/advanced-skill-effects/report.md`,
  '```','',
- '部署後，以與線上相同的程式版本執行：','',
+ '部署後，將 RO_PREVIEW_URL 設為相同提交的網站網址，再執行：','',
  '```sh',
- 'RO_AUDIT_URL=https://irons163.github.io/ro-survivors-github-page/ RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/published-final/ npm run test:advanced:effects',
+ 'RO_AUDIT_URL="$RO_PREVIEW_URL" RO_AUDIT_OUTPUT=test-results/advanced-skill-effects/published-final/ npm run test:advanced:effects',
  '```',''
 ].join('\n');
 await writeFile(path,text);console.log(path);

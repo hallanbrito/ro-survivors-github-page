@@ -61,6 +61,23 @@
   min-height: 36px;
   margin: 0;
 }
+
+#cp-inv-head .inv-chip,
+#cp-inv-equip {
+  min-height: 24px;
+}
+
+#cp-inv-head .inv-chip small {
+  font-size: inherit;
+  opacity: 1;
+}
+
+#cp-inv-head .inv-chip.active,
+#cp-inv-equip {
+  color: #fff;
+  background: linear-gradient(var(--ro-blue-2), var(--ro-blue-3));
+}
+
 /* A narrow tool strip beside the minimap, using the native HUD chrome. */
 #battle-controls {
   --battle-target: 36px;

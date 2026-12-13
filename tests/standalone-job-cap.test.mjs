@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { glastAdvancement, hasGlastAdvancement } from "../ro-survivors-frontend-2026-12-02/standalone-glast-heim-story.js";
 
+import { jobLevelCap } from "../ro-survivors-frontend-2026-12-02/standalone-awakening.js";
+
 const build = new URL("../ro-survivors-frontend-2026-12-02/build/", import.meta.url);
 const main = readFileSync(new URL("main-B5fPZH1M.js", build), "utf8");
 const soul = readFileSync(new URL("soul_linker-JI7_ZzFw.js", build), "utf8");
@@ -10,9 +12,9 @@ const soul = readFileSync(new URL("soul_linker-JI7_ZzFw.js", build), "utf8");
 const jobMaxByRank = Function(`return ${soul.match(/,XK=(\{1:50,2:50,3:100\}),/)[1]}`)();
 const jobRankOffset = Function("Oa", `${main.match(/function jobRankOffset\(a\)\{[^}]*\}/)[0]};return jobRankOffset`)(jobMaxByRank);
 const jobRank = job => ({ rank: ["swordsman","mage","archer","acolyte","thief","merchant"].includes(job) ? 1 : 2 });
-const capFor = Function("_e", "hasGlastAdvancement", "Oa",
-  main.slice(main.indexOf("function Wi(a)"), main.indexOf("function jobRankOffset(")) + ";return Wi",
-)(jobRank, hasGlastAdvancement, jobMaxByRank);
+const capFor = Function("_e", "hasGlastAdvancement", "Oa", "awakenJobCap$",
+  main.slice(main.indexOf("function Wi("), main.indexOf("function jobRankOffset(")) + ";return Wi",
+)(jobRank, hasGlastAdvancement, jobMaxByRank, jobLevelCap);
 
 test("every advanced second job can reach Job Lv 100", () => {
   for (const job of ["knight","crusader","wizard","sage","hunter","bard","priest","monk",
@@ -44,7 +46,8 @@ function jobMultiplier(stageId, charRank, jobLevel) {
 test("the run's job EXP cap is compared on the cumulative first + second job ladder", () => {
   assert.match(main, /this\.jobCap=\(t\.jobCap\?\?1\/0\)\+jobRankOffset\(t\.jobRank\?\?1\)-jobRankOffset\(e\.job\?_e\(e\.job\)\.rank\?\?1:1\),/);
   assert.match(main, /const n=this\.jobLevel-this\.jobCap,o=s\*NL\*this\.jobMult\*\(n<0\?1:this\.jobDecay\*\*\(n\+1\)\)/);
-  assert.match(main, /this\.jobDecay=\(t\.jobRank\?\?1\)<\(e\.job\?_e\(e\.job\)\.rank\?\?1:1\)\?tR:jobHalving\}/);
+  // An awakened Ninja or Gunslinger counts as a second job here (tests/standalone-awakening.test.mjs).
+  assert.match(main, /this\.jobDecay=\(t\.jobRank\?\?1\)<awakenRank\$\(e\.job\?_e\(e\.job\)\.rank:1,\{awakened:awakened\$\(e\)\}\)\?tR:jobHalving\}/);
   assert.match(main, /const tR=\.1,jobHalving=\.5;/);
   assert.match(main, /W\.charExp=new Iw\(a,\{jobCap:m\.jobCap,jobRank:stageJobRank\(s\),/);
   assert.equal(jobRankOffset(1), 0);

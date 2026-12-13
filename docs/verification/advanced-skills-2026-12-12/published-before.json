@@ -210,7 +210,8 @@
             },
             {
               "name": "防禦機率實際阻止扣血，未觸發與到期後仍會受傷",
-              "passed": true
+              "passed": false,
+              "error": "Defense success still lost HP: 1000 != 0"
             }
           ]
         },
@@ -295,19 +296,15 @@
             },
             {
               "name": "實際扣血、連擊次數、間隔與範圍",
-              "passed": true,
-              "evidence": {
-                "primaryHits": 1,
-                "primaryHpLost": 628,
-                "secondaryHits": 1
-              }
+              "passed": false,
+              "error": "Wrong primary damage: 108 != 578"
             },
             {
               "name": "天賦與遠征升級會實際強化傷害及冷卻",
               "passed": true,
               "evidence": {
-                "before": 578,
-                "mastered": 809.1999999999999
+                "before": 108,
+                "mastered": 151.2
               }
             },
             {
@@ -316,11 +313,8 @@
             },
             {
               "name": "首領傷害與控場抗性",
-              "passed": true,
-              "evidence": {
-                "hits": 1,
-                "firstDamage": 578
-              }
+              "passed": false,
+              "error": "Boss damage modifier: 108 != 578"
             },
             {
               "name": "HP 觸發門檻",
@@ -922,7 +916,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 4,
-                "primaryHpLost": 46,
+                "primaryHpLost": 45,
                 "secondaryHits": 4
               }
             },
@@ -988,7 +982,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 30,
+                "primaryHpLost": 28,
                 "secondaryHits": 1
               }
             },
@@ -1053,7 +1047,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 75,
+                "primaryHpLost": 78,
                 "secondaryHits": 1
               }
             },
@@ -1599,7 +1593,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 2,
-                "primaryHpLost": 83,
+                "primaryHpLost": 75,
                 "secondaryHits": 2
               }
             },
@@ -1664,7 +1658,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 32,
+                "primaryHpLost": 31,
                 "secondaryHits": 1
               }
             },
@@ -1725,7 +1719,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 3,
-                "primaryHpLost": 77,
+                "primaryHpLost": 72,
                 "secondaryHits": 3
               }
             },
@@ -1936,7 +1930,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 2,
-                "primaryHpLost": 77,
+                "primaryHpLost": 78,
                 "secondaryHits": 2
               }
             },
@@ -2062,7 +2056,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 3,
-                "primaryHpLost": 71,
+                "primaryHpLost": 74,
                 "secondaryHits": 3
               }
             },
@@ -2587,7 +2581,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 85,
+                "primaryHpLost": 90,
                 "secondaryHits": 0
               }
             },
@@ -2637,7 +2631,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 67,
+                "primaryHpLost": 70,
                 "secondaryHits": 1
               }
             },
@@ -2698,7 +2692,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 6,
-                "primaryHpLost": 119,
+                "primaryHpLost": 114,
                 "secondaryHits": 0
               }
             },
@@ -2748,7 +2742,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 84,
+                "primaryHpLost": 88,
                 "secondaryHits": 1
               }
             },
@@ -2851,7 +2845,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 105,
+                "primaryHpLost": 100,
                 "secondaryHits": 1
               }
             },
@@ -3150,7 +3144,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 33,
+                "primaryHpLost": 34,
                 "secondaryHits": 1
               }
             },
@@ -3559,7 +3553,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 96,
+                "primaryHpLost": 105,
                 "secondaryHits": 1
               }
             },
@@ -3663,7 +3657,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 82,
+                "primaryHpLost": 68,
                 "secondaryHits": 1
               }
             },
@@ -3871,7 +3865,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 4,
-                "primaryHpLost": 94,
+                "primaryHpLost": 97,
                 "secondaryHits": 4
               }
             },
@@ -3933,7 +3927,7 @@
               "passed": true,
               "evidence": {
                 "primaryHits": 1,
-                "primaryHpLost": 86,
+                "primaryHpLost": 85,
                 "secondaryHits": 1
               }
             },
@@ -4150,6 +4144,24 @@
   ],
   "failures": [
     {
+      "job": "lord_knight",
+      "id": "advanced_parrying",
+      "name": "防禦機率實際阻止扣血，未觸發與到期後仍會受傷",
+      "error": "Defense success still lost HP: 1000 != 0"
+    },
+    {
+      "job": "paladin",
+      "id": "advanced_martyr",
+      "name": "實際扣血、連擊次數、間隔與範圍",
+      "error": "Wrong primary damage: 108 != 578"
+    },
+    {
+      "job": "paladin",
+      "id": "advanced_martyr",
+      "name": "首領傷害與控場抗性",
+      "error": "Boss damage modifier: 108 != 578"
+    },
+    {
       "job": "clown",
       "id": "advanced_moonlit",
       "name": "擊退實際推開敵人",
@@ -4294,15 +4306,15 @@
   ],
   "environment": "native game combat",
   "passed": false,
-  "url": "https://irons163.github.io/ro-survivors-github-page/",
-  "sourceSha256": "efc2030bfed97f9377d5099cc20ef669ddd64d64a50e160540ec00d84172932a",
+  "url": "http://127.0.0.1:60535/",
+  "sourceSha256": "cb2208315c00c357db51c8932f3280113378bb22bb2be766e280cc1d4a840039",
   "sourceHashes": {
-    "build/main-B5fPZH1M.js": "efc2030bfed97f9377d5099cc20ef669ddd64d64a50e160540ec00d84172932a",
-    "build/soul_linker-JI7_ZzFw.js": "21fdac99157fe3a971dd4d3b81e334b58d56f113da5a2bf3f537ec72846f9eb5",
-    "standalone-advanced-skills.js": "6195b2390958ee27305ac010449527154e97ffd91241d2a8261310279fbf79f4"
+    "build/main-B5fPZH1M.js": "cb2208315c00c357db51c8932f3280113378bb22bb2be766e280cc1d4a840039",
+    "build/soul_linker-JI7_ZzFw.js": "8be8a8b2109dad4fe799fcbb81f5303120ef2165b9774801ae1fd108e1b5c19c",
+    "standalone-advanced-skills.js": "8f4cec7d625f069b1a060f44e4d83704e6aac2c069b669ed1b8407d6df07d558"
   },
-  "reference": "b3869e0",
-  "baseRevision": "b3869e07c1a0f36e177599c6e8537837f5230bc0",
-  "completedAt": "2026-12-12T09:42:44.062Z",
+  "reference": "working-tree",
+  "baseRevision": "00ae60e1ff4eed886912f6a06a31a9d574159947",
+  "completedAt": "2026-12-12T10:04:01.217Z",
   "pageErrors": []
 }

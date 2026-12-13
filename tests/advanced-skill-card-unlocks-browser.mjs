@@ -16,7 +16,7 @@ try{
   const unlockHero=(job,gender='m')=>({...OI(job,true),job,id:'unlock-audit',name:'技能解鎖驗證',slot:0,
     level:99,jobLevel:100,spec:0,secondarySpec:1,talents:{},advancedJob:glastAdvancement({job,look:{gender}}).id,
     look:{gender,hair:1,hairColor:0,cloth:0},record:II()});
-  window.openUnlockTalents=()=>{cl();const hero={...unlockHero('knight'),spec:1};io(hero);LG(hero.id,{onBack(){}});};
+  window.openUnlockTalents=()=>{cl();const hero={...unlockHero('knight'),spec:1,secondarySpec:0};io(hero);LG(hero.id,{onBack(){}});};
   window.readUnlockTalents=()=>yg(st('unlock-audit')).advancedSkills;
   window.verifyAdvancedCardUnlocks=async()=>{
     Gt.hide();document.getElementById('splash').classList.add('hidden');

@@ -18,6 +18,9 @@ runs:
     - name: Install Chromium and its system dependencies
       shell: bash
       run: npx playwright install --with-deps chromium
+    - name: Verify title-screen release preview
+      shell: bash
+      run: npm run test:splash
     - name: Verify every talent tree and binary path combination
       shell: bash
       run: npm run test:talents
@@ -27,6 +30,9 @@ runs:
     - name: Run Glast Heim story browser tests
       shell: bash
       run: node tests/glast-heim-story-browser.mjs
+    - name: Run battle control browser tests
+      shell: bash
+      run: npm run test:battle-controls
     - name: Run standalone preset browser tests
       shell: bash
       run: npm run test:presets
