@@ -95,6 +95,8 @@ export async function prepareQaPages({ source, worker }) {
     if (!window.confirm("清除所有 QA 測試存檔？正常遊戲存檔不會變更。")) return;
     resetting = true;
     window.localStorage.clear(); window.sessionStorage.clear();
+    // The scoped IndexedDB wrapper above only deletes this QA profile's history.
+    window.indexedDB?.deleteDatabase("ro-survivors.save-history.v1");
     location.reload();
   };
   // Exports remain usable for QA, but their filenames identify test progress.

@@ -165,6 +165,12 @@ try{
   assert.equal(await qa.evaluate(()=>localStorage.getItem("qa-boundary-marker")),null);
   assert.equal(await qa.evaluate(()=>sessionStorage.getItem("qa-boundary-session")),null);
   assert.equal(await qa.evaluate(()=>window.__qaPagesVerify.character("normal-qa-boundary-character")),undefined);
+  const history = (page, content) => page.evaluate(async value => {
+    const {saveHistory} = await import(new URL("save-history.js", document.baseURI).href);
+    return (await saveHistory(value && {content:value,reason:"manual",savedAt:new Date().toISOString()})).map(row=>row.content);
+  }, content);
+  assert.deepEqual(await history(normal, "normal-copy"), ["normal-copy"]);
+  assert.deepEqual(await history(qa, "qa-copy"), ["qa-copy"]);
   await qa.evaluate(async()=>{
     const t=window.__qaPagesVerify;t.ready();t.make("pages-qa-character");
     localStorage.setItem("qa-boundary-marker","qa");
@@ -225,6 +231,8 @@ try{
   await qa.locator("#qa-reset").click();
   await qa.waitForFunction(()=>window.__RO_QA__?.attached&&window.__qaPagesVerify&&localStorage.getItem("qa-boundary-marker")===null,undefined,{timeout:120000});
   assert.equal(await qa.evaluate(()=>window.__qaPagesVerify.character("pages-qa-character")),undefined);
+  assert.deepEqual(await history(qa), []);
+  assert.deepEqual(await history(normal), ["normal-copy"]);
   assert.equal(await normal.evaluate(()=>localStorage.getItem("qa-boundary-marker")),"normal");
   assert.deepEqual(await normal.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(normalSaves)),normalSaves);
   assert.equal(await qa.locator("#qa-normal").getAttribute("href"),url);

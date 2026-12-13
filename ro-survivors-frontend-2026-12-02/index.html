@@ -38,6 +38,7 @@
     <link rel="modulepreload" crossorigin href="./build/getPo2TextureFromSource-BiHw05bk.js">
     <link rel="stylesheet" crossorigin href="./build/main-hOcO6pzu.css">
     <link rel="stylesheet" href="./standalone-content.css">
+    <link rel="stylesheet" href="./save-transfer.css">
     <link rel="stylesheet" href="./standalone-splash.css">
     <link rel="stylesheet" href="./cloud-save.css">
     <link rel="stylesheet" href="./standalone-town.css">
@@ -224,11 +225,18 @@
     <div id="charselect" class="overlay menu hidden">
       <div class="brand"><div class="brand-name"><span>RO</span><b>Survivors</b></div><small>Un survivors inspirado en Ragnarok Online</small></div>
       <div class="ro-window select-window">
-        <div class="ro-title">Selección de personaje</div>
+        <div class="ro-title">
+          <span>Selección de personaje</span>
+          <div id="save-code-actions" class="hidden">
+            <button class="ro-btn small" type="button" id="save-copy-code">Copy save code</button>
+            <button class="ro-btn small" type="button" id="save-paste-code">Paste save code</button>
+          </div>
+        </div>
         <div id="save-transfer-actions" class="hidden">
           <button class="ro-btn small" type="button" id="save-export">Export save</button>
           <button class="ro-btn small" type="button" id="save-import">Import save</button>
           <button class="ro-btn small" type="button" id="save-cloud" hidden>Cloud save</button>
+          <button class="ro-btn small" type="button" id="save-history">Save history</button>
           <button class="ro-btn small" type="button" id="btn-pvp-build" lang="zh-Hant" disabled>PVP 配置</button>
           <input type="file" id="save-import-file" accept=".json,application/json" hidden>
         </div>
