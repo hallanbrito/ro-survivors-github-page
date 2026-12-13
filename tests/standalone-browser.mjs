@@ -647,7 +647,7 @@ try {
   await page.evaluate(()=>window.__roTest.close());
   console.log('Glast Heim:',JSON.stringify(report.glastHeim));
   // Average base EXP per regular kill keeps rising from Goblin Throne through the fork stages.
-  report.stageExp=await page.evaluate(()=>{const t=window.__roTest;return ['goblin_throne','pyramid','orc_village','labyrinth','glast_heim'].map(id=>{const stage=t.stage(id),ids=[...new Set(stage.waves.flatMap(w=>w.pool))].filter(m=>t.Xe[m]&&!t.Xe[m].boss);return {id,exp:ids.reduce((sum,m)=>sum+t.Xe[m].exp,0)/ids.length*(stage.mobExp??1)};});});
+  report.stageExp=await page.evaluate(()=>{const t=window.__roTest;return ['goblin_throne','pyramid','orc_village','labyrinth','glast_heim','geffen_dungeon'].map(id=>{const stage=t.stage(id),ids=[...new Set(stage.waves.flatMap(w=>w.pool))].filter(m=>t.Xe[m]&&!t.Xe[m].boss);return {id,exp:ids.reduce((sum,m)=>sum+t.Xe[m].exp,0)/ids.length*(stage.mobExp??1)};});});
   for(let i=1;i<report.stageExp.length;i++)assert.ok(report.stageExp[i].exp>report.stageExp[i-1].exp*1.08,`${report.stageExp[i].id} gives less EXP per kill than ${report.stageExp[i-1].id}: ${JSON.stringify(report.stageExp)}`);
   console.log('EXP per regular kill:',JSON.stringify(report.stageExp));
 
@@ -695,16 +695,20 @@ try {
 
   const cached=await browser.newContext({viewport:{width:1280,height:900}});
   const offline=await cached.newPage();await offline.goto(url,{waitUntil:'domcontentloaded'});
-  await offline.waitForFunction(()=>!document.querySelector('#sp-play').disabled,undefined,{timeout:120000});
+  await offline.waitForFunction(()=>document.querySelector('#sp-play')?.disabled===false,undefined,{timeout:120000});
   report.cache=await offline.evaluate(async()=>{
     await navigator.serviceWorker.ready;
     const names=(await caches.keys()).filter(n=>n.startsWith('ro-shell-'));
     const cache=await caches.open(names[0]);
-    return {names,content:!!await cache.match(new URL('standalone-content.js',location.href)),jeweler:!!await cache.match(new URL('standalone-jeweler.js',location.href))};
+    const cachedModule = async file => !!await cache.match(new URL(file,location.href));
+    return {names,content:await cachedModule('standalone-content.js'),jeweler:await cachedModule('standalone-jeweler.js'),
+      geffen:await cachedModule('standalone-geffen-dungeon.js'),fury:await cachedModule('standalone-boss-fury.js')};
   });
-  assert.ok(report.cache.content&&report.cache.jeweler);
+  assert.ok(report.cache.content&&report.cache.jeweler&&report.cache.geffen&&report.cache.fury);
+  // Registration can become ready before clients.claim() controls this first tab.
+  await offline.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await cached.setOffline(true);await offline.reload({waitUntil:'domcontentloaded'});
-  await offline.waitForFunction(()=>!document.querySelector('#sp-play').disabled,undefined,{timeout:120000});
+  await offline.waitForFunction(()=>document.querySelector('#sp-play')?.disabled===false,undefined,{timeout:120000});
   report.cache.offlineReload=true;await cached.close();
   await writeFile(new URL('standalone-browser.json',results),JSON.stringify(report,null,2));
   console.log(`Passed: 14 second jobs, ${report.combat.reduce((n,j)=>n+j.skills,0)} skill casts, 63 gear purchases/equips, jewels, dyes, pet, challenge, responsive UI and offline cache.`);

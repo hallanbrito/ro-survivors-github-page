@@ -73,3 +73,11 @@ test("only 3F combatants from gef_dun02 appear in the waves and boss schedule", 
   assert.equal(stage.bosses.at(-1).t + stage.mvpTime, stage.runLength);
   assert.equal(stage.waves.at(-1).to, stage.runLength);
 });
+
+test("Geffen T4 covers levels 56 to 60 with each scheduled boss one level higher", () => {
+  const byId = new Map(monsters.map(enemy => [enemy.id,enemy]));
+  const levels = [...new Set(stage.waves.flatMap(wave => wave.pool.map(id => byId.get(id).level)))];
+  assert.deepEqual(levels.sort((a,b)=>a-b), [56,57,58,59,60]);
+  assert.deepEqual(stage.bosses.map(({id})=>byId.get(id).level), [58,59,60]);
+  assert.equal(stage.jobCap, 100);
+});

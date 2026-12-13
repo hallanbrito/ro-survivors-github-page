@@ -2294,7 +2294,8 @@
     "geffen_dungeon__swordman_attack": "sounds/geffen_dungeon/geffen_dungeon__swordman_attack.wav",
     "geffen_dungeon_monster_clothes": "sounds/monster_clothes.wav",
     "geffen_dungeon_doppleganger_damage": "sounds/geffen_dungeon/geffen_dungeon_doppleganger_damage.wav",
-    "geffen_dungeon_doppleganger_die": "sounds/doppleganger_die.wav"
+    "geffen_dungeon_doppleganger_die": "sounds/doppleganger_die.wav",
+    "monk_fury": "sounds/monk_fury.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -18630,6 +18631,13 @@
     "tex_kobold_sword": "fxtex/tex_kobold_sword.png",
     "tex_goblin_spear": "fxtex/tex_goblin_spear.png",
     "tex_goblin_trident": "fxtex/tex_goblin_trident.png",
-    "tex_silence_mark": "fxtex/tex_silence_mark.png"
+    "tex_silence_mark": "fxtex/tex_silence_mark.png",
+    "tex_fury_ring_red": "fxtex/tex_fury_ring_red.png",
+    "tex_fury_current": "fxtex/tex_fury_current.png",
+    "tex_fury_super1": "fxtex/tex_fury_super1.png",
+    "tex_fury_super2": "fxtex/tex_fury_super2.png",
+    "tex_fury_super3": "fxtex/tex_fury_super3.png",
+    "tex_fury_super4": "fxtex/tex_fury_super4.png",
+    "tex_fury_super5": "fxtex/tex_fury_super5.png"
   }
 }

@@ -33,7 +33,7 @@ try {
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
     contentType: "text/javascript", body: source + `
       window.geffenTest = { We, EG, Ff, PARTY_STAGES, d, OI, II, io, st, Zi, An, cl, hide:()=>Gt.hide(),
-        world:()=>W, Ym, qi, Ae, YG };
+        world:()=>W, Ym, qi, Ae, YG, eq, wL, kn, H };
     `,
   }));
   await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -41,12 +41,12 @@ try {
   const setup = await page.evaluate(async () => {
     const t = window.geffenTest;
     t.hide();
-    const char = { ...t.OI("knight"), id:"geffen-test", slot:0, name:"測試角色", job:"knight", level:55, jobLevel:50,
-      promotion:"knight", look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:t.II(), createdAt:Date.now(), mvpsDefeated:["baphomet"] };
+    const char = { ...t.OI("knight"), id:"geffen-test", slot:0, name:"測試角色", job:"knight", level:56, jobLevel:51, glastRescued:true, advancedJob:"lord_knight",
+      promotion:"knight", look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:t.II(), createdAt:Date.now(), mvpsDefeated:["baphomet","dark_lord"] };
     t.io(char);
     const index = t.We.findIndex(stage => stage.id === "geffen_dungeon");
     const stage = t.We[index];
-    const gates = [[[],460], [["dark_lord"],460], [["baphomet"],459], [["baphomet"],460]]
+    const gates = [[[],490], [["baphomet"],999], [["dark_lord"],489], [["dark_lord"],490]]
       .map(([mvpsDefeated, gs]) => t.Ff({ ...char, mvpsDefeated }, gs).includes(index));
     t.EG(t.st(char.id), () => {});
     const card = document.querySelector('#stg-list [data-i="' + index + '"]');
@@ -61,23 +61,30 @@ try {
     for (const id of actors) {
       if (!t.qi[id]?.length || t.qi[id].some(entry => !t.Ae[entry.id])) throw Error("Missing gear for " + id);
     }
-    return {gates, previous:previous.id, prereq:t.Ym(char,index,460).needMvp.id,
+    return {gates, previous:previous.id, prereq:t.Ym(char,index,490).needMvp.id,
       solo:!t.PARTY_STAGES.includes(stage.id), name:stage.name, detail, blocked:document.querySelector("#stg-go").disabled,
-      record:t.We[t.YG({mvpsDefeated:["baphomet","doppelganger"]})-1]?.id};
+      record:t.We[t.YG({mvpsDefeated:["baphomet","dark_lord","doppelganger"]})-1]?.id};
   });
   assert.deepEqual(setup.gates, [false, false, false, true]);
-  assert.equal(setup.previous, "labyrinth");
-  assert.equal(setup.prereq, "labyrinth");
+  assert.equal(setup.previous, "glast_heim");
+  assert.equal(setup.prereq, "glast_heim");
   assert.equal(setup.record, "geffen_dungeon");
   assert.equal(setup.name, "吉芬地下密穴 2 樓");
   assert.ok(setup.solo && setup.blocked);
+  assert.match(setup.detail,/T4 · Lv 56–60/);
+  assert.match(setup.detail,/黑暗之王/);
+  assert.match(setup.detail,/半血.*0\.6 秒.*無敵.*加倍/);
   for (const name of ["夢魘領主", "雄壯小惡魔", "死靈"]) assert.ok(setup.detail.includes(name), name);
   await page.screenshot({path:"test-results/geffen-picker.png"});
+  await page.setViewportSize({width:390,height:844});
+  await page.locator("#stg-list .sel").scrollIntoViewIfNeeded();
+  await page.screenshot({path:"test-results/geffen-picker-mobile.png"});
+  await page.setViewportSize({width:1280,height:900});
   const start = await page.evaluate(async () => {
     const t = window.geffenTest;
     document.querySelector("#stg-close").click();
-    t.enter = async save => {
-      await t.Zi(t.st("geffen-test"), save, { ...t.An, bank:1, bossUp:1 }, "geffen_dungeon");
+    t.enter = async (save,bossUp=1) => {
+      await t.Zi(t.st("geffen-test"), save, { ...t.An, bank:1, bossUp }, "geffen_dungeon");
       const w = t.world();
       await w.world3d.whenReady();
       w.god = true;
@@ -87,6 +94,9 @@ try {
     };
     const w = await t.enter();
     const {x,y} = w.player;
+    if (w.itemTier() !== 4 || w.itemLevel() !== 60 || w.charExp.jobCap !== 100) throw Error("Incorrect T4 progression");
+    if (t.eq(4) !== 4 || t.wL(4).mult !== 4 || t.wL(4).weaponMult !== 1.1 ** 3) throw Error("T4 gear must not fall back to T1");
+    if (t.kn({itemId:1163,tier:4}).atk <= t.kn({itemId:1163,tier:3}).atk) throw Error("T4 weapon did not scale");
     return {map:w.map.name, bgm:w.script.bgm, position:[x,y], spawnable:w.spawnable(x,y),
       closed:[[29,94],[100,91],[60,25],[90,44]].every(([i,j])=>!w.spawnable((i+.5)*32,(j+.5)*32))};
   });
@@ -95,7 +105,54 @@ try {
   await page.screenshot({path:"test-results/geffen-courtyard.png"});
   const combat = await page.evaluate(async () => {
     const t = window.geffenTest, w = t.world();
-    const monsters = new Set(), bosses = [];
+    const monsters = new Set(), bosses = [], fury = [];
+    const checkFury = boss => {
+      const brain = w.bossBrains.get(boss);
+      const hp = Math.floor(boss.maxHp/2), damage = boss.damage, speed = boss.speedMult;
+      const play = t.H.play, announce = w.events.onAnnounce;
+      let sounds=0, messages=0;
+      const bursts = () => w.fx.filter(fx => fx.duration===600 && fx.upright && fx.anchor?.x===boss.x && fx.anchor?.y===boss.y);
+      try {
+        t.H.play = function(id,...args) { if (id === "monk_fury") sounds++; return play.call(this,id,...args); };
+        w.events.onAnnounce = text => { if (text.includes(t.d(boss.def.name))) messages++; };
+        boss.hp = hp+1;
+        w.updateEnemies(0,0);
+        if (boss.tierFury || boss.damage !== damage || sounds || messages) throw Error("Premature fury");
+        boss.attackCd = brain.gcd = brain.ready[0] = 2;
+        const initialX=boss.x, initialY=boss.y, time=w.time;
+        // The finishing blow, an extra hit and a burn can each cross the threshold.
+        if (boss.def.id==="nightmare_lord") {
+          w.procDamage(boss,boss.maxHp*3,"bash","test",0xffffff);
+        } else if (boss.def.id==="mighty_deviruchi") {
+          boss.burnUntil=w.time+1;boss.burnTick=.5;boss.burnDps=boss.maxHp*4;
+          w.updateEnemies(0,0);
+          boss.burnUntil=0;
+        } else {
+          const before=w.mvpDealt;
+          w.damageEnemy(boss,boss.maxHp*3,{src:"bash",final:true});
+          if (w.mvpDealt-before!==1) throw Error("Overkill counted beyond the phase boundary");
+        }
+        if (!boss.tierFury || boss.dead || boss.hp!==hp || boss.damage!==damage*2 || boss.speedMult!==speed*2) throw Error("Half-HP stats");
+        if (Math.abs(boss.furyUntil-time-.6)>1e-7) throw Error("Fury duration");
+        for (const elapsed of [0,.25,.599]) {
+          w.time=time+elapsed;
+          w.damageEnemy(boss,boss.maxHp*3,{src:"bash",final:true});
+          w.procDamage(boss,boss.maxHp*3,"bash","test",0xffffff);
+          boss.bleedUntil=w.time+1;boss.bleedTick=.5;boss.bleedDps=boss.maxHp*3;
+          w.updateEnemies(.05,50);
+          boss.bleedUntil=0;
+          if (boss.dead || boss.hp!==hp || boss.x!==initialX || boss.y!==initialY ||
+              [boss.attackCd,brain.gcd,brain.ready[0]].some(cd=>cd!==2)) throw Error("Fury must freeze damage and action during the burst");
+        }
+        if (sounds!==1 || messages!==1 || bursts().length!==1 || boss.damage!==damage*2) throw Error("Fury burst, sound and announcement must occur once");
+        w.time=time+.6;
+        w.updateEnemies(.05,50);
+        if ([boss.attackCd,brain.gcd,brain.ready[0]].some(cd=>Math.abs(cd-1.9)>1e-6)) throw Error("Fury cooldowns");
+        w.procDamage(boss,3,"bash","test",0xffffff);
+        if (boss.hp!==hp-3) throw Error("Boss remained immune after 600 ms");
+        fury.push({id:boss.def.id,damage:boss.damage,speed:boss.speedMult,hp:boss.hp});
+      } finally { t.H.play = play; w.events.onAnnounce = announce; }
+    };
     const advance = until => {
       while (w.time < until) {
         if (w.state !== "playing") throw Error("Battle stopped at " + w.time + " " + w.state);
@@ -116,6 +173,7 @@ try {
       const boss = w.bosses[0];
       if (!boss || !w.spawnable(boss.x, boss.y)) throw Error("Unreachable boss at " + time);
       bosses.push(boss.def.id);
+      checkFury(boss);
       if (time === 360) {
         const summon = w.bossBrains.get(boss).skills.find(skill => skill.name === "Llamada infernal");
         const count = w.enemies.length;
@@ -153,8 +211,13 @@ try {
     const resumed = await t.enter(snapshot);
     const restored = resumed.bosses[0];
     if (restored?.def.id !== "doppelganger" || !resumed.spawnable(restored.x,restored.y)) throw Error("MVP did not resume");
+    const last = fury.at(-1);
+    if (!snapshot.bosses[0].tierFury || !restored.tierFury || restored.damage!==last.damage ||
+        restored.speedMult!==last.speed || restored.hp!==last.hp) throw Error("Fury state changed across save/resume");
+    resumed.updateEnemies(0,0);
+    if (restored.damage!==last.damage || restored.speedMult!==last.speed) throw Error("Fury stacked after resume");
     resumed.state="paused";
-    return {monsters:[...monsters].sort(),bosses,skills:skills.map(skill=>t.d(skill.name)),deadline:resumed.mvpUntil};
+    return {monsters:[...monsters].sort(),bosses,fury,skills:skills.map(skill=>t.d(skill.name)),deadline:resumed.mvpUntil};
   });
   assert.deepEqual(combat.monsters, ["deviruchi","ghoul","hunter_fly","marionette","nightmare","whisper"]);
   assert.deepEqual(combat.bosses, ["nightmare_lord","mighty_deviruchi","doppelganger"]);
@@ -178,6 +241,50 @@ try {
     return {before,after,killed:w.snapshot().mvpsKilled,closing:w.snapshot().closeAt > 720};
   });
   assert.deepEqual(ending, {before:false,after:true,killed:["doppelganger"],closing:true});
+  // A fresh run with all challenge toggles off must still have T4 fury.
+  await page.evaluate(async () => {
+    const t=window.geffenTest;
+    t.cl();
+    const w=await t.enter(undefined,0);
+    if (w.t3Boss) throw Error("Unexpected stronger-boss modifier");
+    w.time = w.waveTime = 540;
+    w.nextBoss = 2;
+    w.spawn(.05);
+    const boss=w.bosses[0];
+    const [x,y]=w.walk.nearestWalkable(w.player.x+190,w.player.y+50);
+    boss.x=x; boss.y=y;
+    const initial=boss.damage;
+    w.tick(.05);
+    boss.burnUntil=w.time+.1;boss.burnTick=.5;boss.burnDps=boss.maxHp*4;
+    w.updateEnemies(0,0);
+    boss.burnUntil=0;
+    if (!boss.tierFury || boss.damage!==initial*2) throw Error("Fury should also activate during normal play");
+    w.time+=.2;
+    w.updateFxList(200);
+    w.renderWorld();
+    w.state="paused";
+  });
+  await page.waitForFunction(() => {
+    const bar=document.querySelector("#boss-bar .bar > div");
+    if (!bar || !bar.parentElement.clientWidth) return false;
+    return Math.abs(bar.clientWidth/bar.parentElement.clientWidth-.5)<.02;
+  },undefined,{timeout:6000});
+  await page.screenshot({path:"test-results/geffen-fury.png"});
+  await page.evaluate(async () => {
+    const t=window.geffenTest, w=t.world();
+    const save=JSON.parse(JSON.stringify(w.snapshot()));
+    const saved=save.bosses[0];
+    if (Math.abs(saved.furyLeft-.4)>1e-7 || saved.hp!==Math.floor(saved.maxHp/2)) throw Error("Partial Fury save");
+    t.cl();
+    const next=await t.enter(save,0), boss=next.bosses[0];
+    if (Math.abs(boss.furyUntil-next.time-.4)>1e-7) throw Error("Fury reset during resume");
+    next.time+=.399;
+    next.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
+    if (boss.dead || boss.hp!==saved.hp) throw Error("Early damage after resume");
+    next.time+=.001;
+    next.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
+    if (!boss.dead || !next.mvpsKilled.includes("doppelganger")) throw Error("Second lethal hit should kill");
+  });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({setup,start,combat,ending}, null, 2));
 } finally {

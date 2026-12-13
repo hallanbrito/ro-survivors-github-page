@@ -4,15 +4,15 @@ export const GEFFEN_DUNGEON_ID = "geffen_dungeon";
 // in navi_mob_tw.lub. Preserve the stats of the three sprites used in earlier stages.
 const whisper = "geffen_whisper", fly = "geffen_hunter_fly";
 export const GEFFEN_DUNGEON_MONSTERS = [
-  { id: whisper, name: "Dungeon Whisper", sprite: "whisper", level: 52, hp: 2080, speed: 108, damage: 28, exp: 14, radius: 15, undead: true },
-  { id: fly, name: "Dungeon Hunter Fly", sprite: "hunter_fly", level: 52, hp: 1890, speed: 144, damage: 30, exp: 16, radius: 13 },
-  { id: "geffen_ghoul", sprite: "ghoul", name: "Dungeon Ghoul", level: 52, hp: 3480, speed: 84, damage: 35, exp: 19, radius: 18, undead: true },
-  { id: "marionette", name: "Marionette", level: 53, hp: 2340, speed: 112, damage: 31, exp: 16, radius: 16 },
-  { id: "deviruchi", name: "Deviruchi", level: 53, hp: 2490, speed: 132, damage: 31, exp: 16, radius: 15 },
-  { id: "nightmare", name: "Nightmare", level: 53, hp: 3050, speed: 138, damage: 34, exp: 18, radius: 22 },
-  { id: "nightmare_lord", name: "Nightmare Lord", sprite: "nightmare", level: 54, hp: 1450000, speed: 115, damage: 96, exp: 1000, radius: 32, scale: 1.35, boss: "mini" },
-  { id: "mighty_deviruchi", name: "Mighty Deviruchi", sprite: "deviruchi", level: 55, hp: 1850000, speed: 105, damage: 110, exp: 1400, radius: 28, scale: 1.65, boss: "mini" },
-  { id: "doppelganger", name: "Doppelganger", level: 56, hp: 3800000, speed: 108, damage: 134, exp: 3600, radius: 31, scale: 1.5, boss: "mvp", lootRolls: 2 },
+  { id: whisper, name: "Dungeon Whisper", sprite: "whisper", level: 56, hp: 2080, speed: 108, damage: 28, exp: 14, radius: 15, undead: true },
+  { id: fly, name: "Dungeon Hunter Fly", sprite: "hunter_fly", level: 57, hp: 1890, speed: 144, damage: 30, exp: 16, radius: 13 },
+  { id: "geffen_ghoul", sprite: "ghoul", name: "Dungeon Ghoul", level: 57, hp: 3480, speed: 84, damage: 35, exp: 19, radius: 18, undead: true },
+  { id: "marionette", name: "Marionette", level: 59, hp: 2340, speed: 112, damage: 31, exp: 16, radius: 16 },
+  { id: "deviruchi", name: "Deviruchi", level: 60, hp: 2490, speed: 132, damage: 31, exp: 16, radius: 15 },
+  { id: "nightmare", name: "Nightmare", level: 58, hp: 3050, speed: 138, damage: 34, exp: 18, radius: 22 },
+  { id: "nightmare_lord", name: "Nightmare Lord", sprite: "nightmare", level: 58, hp: 1450000, speed: 115, damage: 96, exp: 1000, radius: 32, scale: 1.35, boss: "mini" },
+  { id: "mighty_deviruchi", name: "Mighty Deviruchi", sprite: "deviruchi", level: 59, hp: 1850000, speed: 105, damage: 110, exp: 1400, radius: 28, scale: 1.65, boss: "mini" },
+  { id: "doppelganger", name: "Doppelganger", level: 60, hp: 3800000, speed: 108, damage: 134, exp: 3600, radius: 31, scale: 1.5, boss: "mvp", lootRolls: 2 },
 ];
 
 export const GEFFEN_DUNGEON_NAMES_ZH = {
@@ -25,7 +25,7 @@ export const GEFFEN_DUNGEON_NAMES_ZH = {
 };
 
 export const GEFFEN_DUNGEON_STAGE = {
-  map: "gef_dun01", bgm: GEFFEN_DUNGEON_ID, runLength: 720, mvpTime: 180, jobCap: 50, jobExp: 4,
+  map: "gef_dun01", bgm: GEFFEN_DUNGEON_ID, runLength: 720, mvpTime: 180, jobCap: 100, jobExp: 4, mobExp: 2.46,
   // Local GAT cells after removing the first 120 columns and 150 rows.
   start: [65, 96], mvpAt: [60, 66],
   waves: [
@@ -36,7 +36,8 @@ export const GEFFEN_DUNGEON_STAGE = {
     { from: 540, to: 720, pool: [whisper, "deviruchi", "nightmare", "marionette"], perSecond: 4.1, maxAlive: 220 },
   ],
   bosses: [{ t: 180, id: "nightmare_lord" }, { t: 360, id: "mighty_deviruchi" }, { t: 540, id: "doppelganger" }],
-  mobCurve: { like: "labyrinth", mult: 1.08 },
+  // Follow the same reference as Glast Heim, one 12% step above its curve.
+  mobCurve: { like: "payon_cave", mult: 1.3 * 1.15 * 1.1 * 1.12 ** 5 },
   ramp: { hp: .104, damage: .3, gems: .25, full: 450, early: { hp: .24, until: 60 } },
   climb: 2.059, hpClimb: 2.091, mobHp: .791, mobAtk: .857, mobDmg: .75, gemExp: 1.38,
 };
