@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { glastAdvancement, hasGlastAdvancement } from "../ro-survivors-frontend-2026-12-02/standalone-glast-heim-story.js";
 
+import { GEFFEN_DUNGEON_STAGE } from "../ro-survivors-frontend-2026-12-02/standalone-geffen-dungeon.js";
 import { jobLevelCap } from "../ro-survivors-frontend-2026-12-02/standalone-awakening.js";
 
 const build = new URL("../ro-survivors-frontend-2026-12-02/build/", import.meta.url);
@@ -32,7 +33,7 @@ test("every advanced second job can reach Job Lv 100", () => {
 
 const stages = [...main.matchAll(/\{id:"([a-z_]+)",name:"[^"]*",[^{}]{0,300}?tier:(\d)/g)]
   .map(([, id, tier]) => ({ id, tier: Number(tier) }));
-const jobCap = id => Number(soul.match(new RegExp(`[,{]${id}:\\{map:"[^"]*",(?:[^{}]|\\{[^{}]*\\})*?jobCap:(\\d+)`))[1]);
+const jobCap = id => id === "geffen_dungeon" ? GEFFEN_DUNGEON_STAGE.jobCap : Number(soul.match(new RegExp(`[,{]${id}:\\{map:"[^"]*",(?:[^{}]|\\{[^{}]*\\})*?jobCap:(\\d+)`))[1]);
 const stageRank = id => stages.find(stage => stage.id === id).tier >= 3 ? 2 : 1;
 
 // Mirrors the patched Iw: the stage cap and the character's level are compared on the cumulative job ladder.
@@ -75,7 +76,9 @@ test("past the cap, job EXP halves per level on stages of the character's own jo
 });
 
 test("second-job caps rise along the tier 3 stage order with Orc Village at Job Lv 42, Labyrinth Forest at 46 and Glast Heim at 50", () => {
-  const caps = stages.filter(stage => stage.tier === 3).map(stage => [stage.id, jobCap(stage.id)]);
+  assert.equal(stageRank("geffen_dungeon"), 2);
+  assert.equal(jobCap("geffen_dungeon"), 50);
+  const caps = stages.filter(stage => stage.tier === 3 && stage.id !== "geffen_dungeon").map(stage => [stage.id, jobCap(stage.id)]);
   assert.deepEqual(caps.map(([id]) => id), ["geffen", "goblin_camp", "goblin_throne", "pyramid", "orc_village", "labyrinth", "glast_heim"]);
   for (let i = 1; i < caps.length; i++) assert.ok(caps[i][1] > caps[i - 1][1], `${caps[i][0]} cap must exceed ${caps[i - 1][0]}`);
   assert.equal(jobCap("orc_village"), 42);

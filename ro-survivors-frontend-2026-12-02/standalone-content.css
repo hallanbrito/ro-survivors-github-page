@@ -78,6 +78,14 @@
   background: linear-gradient(var(--ro-blue-2), var(--ro-blue-3));
 }
 
+@media (max-width: 720px), (max-height: 500px) {
+  #minimap[data-map="gef_dun01"] .ro-title {
+    padding-inline: 3px;
+    font: bold 11px Arial, sans-serif;
+    text-align: center;
+  }
+}
+
 /* A narrow tool strip beside the minimap, using the native HUD chrome. */
 #battle-controls {
   --battle-target: 36px;

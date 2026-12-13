@@ -280,7 +280,11 @@
     "vitata": "sprites/ant_hell/vitata.json",
     "giearth": "sprites/ant_hell/giearth.json",
     "ant_egg": "sprites/ant_hell/ant_egg.json",
-    "npc_princess_traveler": "sprites/story/npc_princess_traveler.json"
+    "npc_princess_traveler": "sprites/story/npc_princess_traveler.json",
+    "nightmare": "sprites/geffen_dungeon/nightmare.json",
+    "deviruchi": "sprites/geffen_dungeon/deviruchi.json",
+    "marionette": "sprites/geffen_dungeon/marionette.json",
+    "doppelganger": "sprites/geffen_dungeon/doppelganger.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
@@ -2270,7 +2274,27 @@
     "ant_hell_giearth_attack": "sounds/ant_hell/ant_hell_giearth_attack.wav",
     "ant_hell_monster_clothes": "sounds/monster_clothes.wav",
     "ant_hell_giearth_die": "sounds/ant_hell/ant_hell_giearth_die.wav",
-    "ant_hell_ant_egg_die": "sounds/ant_hell/ant_hell_ant_egg_die.wav"
+    "ant_hell_ant_egg_die": "sounds/ant_hell/ant_hell_ant_egg_die.wav",
+    "geffen_dungeon_nightmare_stand1": "sounds/geffen_dungeon/geffen_dungeon_nightmare_stand1.wav",
+    "geffen_dungeon_nightmare_stand2": "sounds/geffen_dungeon/geffen_dungeon_nightmare_stand2.wav",
+    "geffen_dungeon_nightmare_step2": "sounds/geffen_dungeon/geffen_dungeon_nightmare_step2.wav",
+    "geffen_dungeon_nightmare_step3": "sounds/geffen_dungeon/geffen_dungeon_nightmare_step3.wav",
+    "geffen_dungeon_nightmare_step1": "sounds/geffen_dungeon/geffen_dungeon_nightmare_step1.wav",
+    "geffen_dungeon_nightmare_attack1": "sounds/geffen_dungeon/geffen_dungeon_nightmare_attack1.wav",
+    "geffen_dungeon_nightmare_attack2": "sounds/geffen_dungeon/geffen_dungeon_nightmare_attack2.wav",
+    "geffen_dungeon_nightmare_damage1": "sounds/geffen_dungeon/geffen_dungeon_nightmare_damage1.wav",
+    "geffen_dungeon_nightmare_damage2": "sounds/geffen_dungeon/geffen_dungeon_nightmare_damage2.wav",
+    "geffen_dungeon_nightmare_die": "sounds/geffen_dungeon/geffen_dungeon_nightmare_die.wav",
+    "geffen_dungeon_deviruchi_stand": "sounds/geffen_dungeon/geffen_dungeon_deviruchi_stand.wav",
+    "geffen_dungeon_deviruchi_move": "sounds/geffen_dungeon/geffen_dungeon_deviruchi_move.wav",
+    "geffen_dungeon_deviruchi_attack": "sounds/geffen_dungeon/geffen_dungeon_deviruchi_attack.wav",
+    "geffen_dungeon_marionette_stand": "sounds/geffen_dungeon/geffen_dungeon_marionette_stand.wav",
+    "geffen_dungeon_marionette_attack": "sounds/geffen_dungeon/geffen_dungeon_marionette_attack.wav",
+    "geffen_dungeon_marionette_die": "sounds/geffen_dungeon/geffen_dungeon_marionette_die.wav",
+    "geffen_dungeon__swordman_attack": "sounds/geffen_dungeon/geffen_dungeon__swordman_attack.wav",
+    "geffen_dungeon_monster_clothes": "sounds/monster_clothes.wav",
+    "geffen_dungeon_doppleganger_damage": "sounds/geffen_dungeon/geffen_dungeon_doppleganger_damage.wav",
+    "geffen_dungeon_doppleganger_die": "sounds/doppleganger_die.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -2290,7 +2314,8 @@
     "labyrinth": "bgm/labyrinth.mp3",
     "pyramid": "bgm/pyramid.mp3",
     "glast_heim": "bgm/glast_heim.mp3",
-    "ant_hell": "bgm/ant_hell.mp3"
+    "ant_hell": "bgm/ant_hell.mp3",
+    "geffen_dungeon": "bgm/geffen_dungeon.mp3"
   },
   "maps": {
     "prt_fild08": "maps/prt_fild08/map.json",
@@ -2316,7 +2341,8 @@
     "gef_fild10": "maps/gef_fild10/map.json",
     "prt_maze02": "maps/prt_maze02/map.json",
     "gl_chyard": "maps/gl_chyard/map.json",
-    "anthell02": "maps/anthell02/map.json"
+    "anthell02": "maps/anthell02/map.json",
+    "gef_dun01": "maps/gef_dun01/map.json"
   },
   "characters": {
     "bodies": {

@@ -5,6 +5,7 @@ Build dependencies: Pillow and numpy. Runtime needs only the exported web assets
 """
 import argparse
 from collections import deque
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -13,7 +14,7 @@ import shutil
 import tempfile
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from PIL.PngImagePlugin import PngInfo
 
 from ro_client_assets import Client, Reader, read_actions, read_model, read_sprite, read_world
@@ -59,7 +60,48 @@ def connected_mask(mask):
     return result,component,int(mask.sum())-len(component)
 
 
-def build_map(client, target, name="moc_pryd06", map_id="pyramid"):
+@dataclass(frozen=True)
+class MapCrop:
+    """Half-open, north-up GAT rectangles. Keep scenery around the playable rooms."""
+    bounds: tuple
+    rooms: tuple
+    start: tuple
+
+    def walkable(self, mask):
+        kept = np.zeros_like(mask)
+        for left, top, right, bottom in self.rooms:
+            kept[top:bottom, left:right] = mask[top:bottom, left:right]
+        x0, y0, x1, y1 = self.bounds
+        return kept[y0:y1, x0:x1]
+
+    def minimap(self, image, mask, gw, gh):
+        # Keep the native entrance and fence artwork, hiding paths outside the rooms.
+        x0, y0, x1, y1 = self.bounds
+        scale = min(image.width/gw, image.height/gh)
+        ox, oy = (image.width-gw*scale)/2, (image.height-gh*scale)/2
+        result = image.crop((ox+x0*scale, oy+y0*scale, ox+x1*scale, oy+y1*scale))
+        visible = Image.fromarray(mask*255).resize(result.size, Image.Resampling.NEAREST)
+        visible = visible.filter(ImageFilter.MaxFilter(5))
+        result.paste((0, 0, 0, 0), mask=ImageOps.invert(visible))
+        return result
+
+    def world(self, instances, fires, gw, gh, zoom):
+        # RSW positions use the map centre, with positive Z pointing north.
+        x0, y0, x1, y1 = self.bounds
+        dx = (gw-x0-x1)*zoom/4
+        dz = (y0+y1-gh)*zoom/4
+
+        def inside(x, y, z):
+            return x0 <= gw/2+2*x/zoom < x1 and y0 <= gh/2-2*z/zoom < y1
+
+        def local(x, y, z):
+            return x+dx, y, z+dz
+
+        return ([{**m, "pos":local(*m["pos"])} for m in instances if inside(*m["pos"])],
+                [local(*p) for p in fires if inside(*p)])
+
+
+def build_map(client, target, name="moc_pryd06", map_id="pyramid", *, crop=None):
     target.mkdir(parents=True)
     r = Reader(client.read(f"data/{name}.gnd"))
     if r.take(4) != b"GRGN" or r.unpack("BB") != (1,7):
@@ -89,6 +131,15 @@ def build_map(client, target, name="moc_pryd06", map_id="pyramid"):
     cubes = [r.unpack("4f3i") for _ in range(width*height)]
     if r.at != len(r.data):
         raise ValueError("Unexpected trailing GND data")
+    source_width, source_height = width, height
+    if crop:
+        if any(v % 2 for v in crop.bounds):
+            raise ValueError("GAT crop must align to whole GND tiles")
+        left, top, right, bottom = (v//2 for v in crop.bounds)
+        if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+            raise ValueError("Crop outside source map")
+        cubes = [cubes[sy*width+x] for sy in range(height-bottom, height-top) for x in range(left,right)]
+        width, height = right-left, bottom-top
 
     def uv(index, order):
         surface = surfaces[index]
@@ -130,18 +181,31 @@ def build_map(client, target, name="moc_pryd06", map_id="pyramid"):
     if gat.take(4) != b"GRAT" or gat.unpack("BB") != (1,2):
         raise ValueError("Expected GAT 1.2")
     gw,gh = gat.unpack("II")
-    if (gw,gh) != (width*2,height*2):
+    if (gw,gh) != (source_width*2,source_height*2):
         raise ValueError("Ground and collision dimensions differ")
     dtype = np.dtype([("heights","<f4",4),("type","<u4")])
     raw = np.frombuffer(gat.take(gw*gh*20),dtype=dtype).reshape(gh,gw)[::-1]
-    mask,connected,discarded = connected_mask(np.isin(raw["type"],[0,3,6]).astype(np.uint8))
+    walkable = np.isin(raw["type"],[0,3,6]).astype(np.uint8)
+    if crop:
+        walkable = crop.walkable(walkable)
+        raw = raw[top*2:bottom*2, left*2:right*2]
+    mask,connected,discarded = connected_mask(walkable)
     mask.tofile(target/"walk.bin")
     raw["heights"][:,:,[2,3,0,1]].astype("<f4").tofile(target/"altitude.bin")
-    start = min(connected,key=lambda p:(p[0]-gw*.5)**2+(p[1]-gh*.8)**2)
     minimap_source = f"data/texture/유저인터페이스/map/{name}.bmp"
-    save_png(client.image(minimap_source,transparent=True),target/"minimap.png",source_metadata(minimap_source))
-
-    instances,fires,lighting = read_world(client.read(f"data/{name}.rsw"))
+    minimap = client.image(minimap_source,transparent=True)
+    world = client.read(f"data/{name}.rsw")
+    instances,fires,lighting = read_world(world)
+    if crop:
+        minimap = crop.minimap(minimap, mask, gw, gh)
+        instances, fires = crop.world(instances, fires, gw, gh, zoom)
+        gh, gw = mask.shape
+        start = crop.start[0]-left*2, crop.start[1]-top*2
+        if start not in connected:
+            raise ValueError("Spawn outside playable crop")
+    else:
+        start = min(connected,key=lambda p:(p[0]-gw*.5)**2+(p[1]-gh*.8)**2)
+    save_png(minimap,target/"minimap.png",source_metadata(minimap_source))
     model_files = sorted({item["file"] for item in instances})
     model_data,models,texture_ids = [],[],{}
     (target/"models").mkdir()
@@ -165,6 +229,7 @@ def build_map(client, target, name="moc_pryd06", map_id="pyramid"):
          "warps":[],"start":[start[0],start[1]],"fires":[{"x":(width*zoom/2+p[0])*64/zoom,
          "y":(height*zoom/2-p[2])*64/zoom,"h":-p[1]*64/zoom} for p in fires]})
     return {"source":name,"width":width,"height":height,"walkableCells":int(mask.sum()),
+            **({"sourceBoundsGAT":crop.bounds,"playableRoomsGAT":crop.rooms} if crop else {}),
             "discardedDisconnectedCells":discarded,"models":len(models),"instances":len(instances)}
 
 
