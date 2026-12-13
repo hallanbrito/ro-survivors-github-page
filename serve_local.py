@@ -9,6 +9,7 @@ from hashlib import sha256
 from http.client import HTTPConnection, HTTPException
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 import socket
 import sys
 from threading import Lock, Thread
@@ -42,6 +43,23 @@ def load_precache():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def cloud_save_origin(root):
+    try:
+        config = json.loads((root / "cloud-save-config.json").read_text())
+        if not isinstance(config, dict) or not config.get("publishableKey"):
+            return None
+        url = urlsplit(config["supabaseUrl"])
+        if not re.fullmatch(r"(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::\d+)?", url.netloc):
+            return None
+        if url.query or url.fragment or url.port == 0:
+            return None
+        if url.scheme == "https" or url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1"):
+            return f"{url.scheme}://{url.netloc}"
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return None
+    return None
 
 
 class ServiceWorker:
@@ -92,6 +110,9 @@ class OfflineHandler(SimpleHTTPRequestHandler):
         rooms_origin = getattr(self.server, "rooms_origin", None)
         if rooms_origin:
             policy = policy.replace("connect-src 'self'", f"connect-src 'self' {rooms_origin}", 1)
+        cloud_origin = getattr(self.server, "cloud_origin", None)
+        if cloud_origin:
+            policy = policy.replace("connect-src 'self'", f"connect-src 'self' {cloud_origin}", 1)
         party_url = getattr(self.server, "party_server_url", None)
         if party_url:
             parsed = urlsplit(party_url)
@@ -224,6 +245,7 @@ def main():
         server.rooms_origin = rooms_origin
         server.party_server_url = args.party_server
         server.guide_server_url = args.guide_server
+        server.cloud_origin = cloud_save_origin(GAME_ROOT)
         server.service_worker = service_worker
     except OSError as error:
         url = f"http://{HOST}:{args.port}/"

@@ -1,3 +1,5 @@
+import {installCloudSave} from "./cloud-save.js";
+
 const format = "ro-survivors-save";
 const version = 1;
 const maxFileBytes = 16 * 1024 * 1024;
@@ -160,6 +162,39 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
   const okay = () => translate("Vale", "OK", "確定", "OK", "OK");
   let backupUrl;
 
+  function restoreProgress(save, previous, offerBackup) {
+    if (backupUrl) URL.revokeObjectURL(backupUrl);
+    const file = prepareDownload(makeSave(previous), "backup");
+    backupUrl = file.url;
+    offerBackup(file.link);
+    download(file.link);
+    replaceProgress(localStorage, previous, save.data);
+  }
+
+  function summarize(save, {includeCharacters = true} = {}) {
+    const characters = save.data[charactersKey];
+    const runs = characters.filter(character => save.data[runPrefix + character.id]).length;
+    const summary = document.createDocumentFragment();
+    const count = document.createElement("p");
+    const counts = [
+      [translate("Personajes", "Characters", "角色", "Personagens", "キャラクター"), characters.length],
+      [translate("Partidas en curso", "Suspended runs", "未完成的關卡", "Partidas em andamento", "中断中のプレイ"), runs],
+    ];
+    count.textContent = counts.map(([label, total]) => `${label} ${total}`).join(" · ");
+    summary.appendChild(count);
+    if (includeCharacters && characters.length) {
+      const list = document.createElement("ul");
+      const sorted = [...characters].sort((left, right) => left.slot - right.slot);
+      for (const character of sorted) {
+        const row = document.createElement("li");
+        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1}`;
+        list.appendChild(row);
+      }
+      summary.appendChild(list);
+    }
+    return summary;
+  }
+
   function showMessage(title, message, backup) {
     dialog(title, "", [{label: okay(), primary: true}]);
     const body = document.getElementById("npc-text");
@@ -176,13 +211,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
     if (!isSelecting()) return;
     let backup;
     try {
-      const previous = readProgress(localStorage);
-      if (backupUrl) URL.revokeObjectURL(backupUrl);
-      const file = prepareDownload(makeSave(previous), "backup");
-      backupUrl = file.url;
-      backup = file.link;
-      download(backup);
-      replaceProgress(localStorage, previous, save.data);
+      restoreProgress(save, readProgress(localStorage), link => { backup = link; });
     } catch (error) {
       console.error("Import save", error);
       showMessage(importTitle(), translate("No se pudo importar la partida.", "The save could not be imported.", "無法匯入存檔。", "Não foi possível importar o save.", "セーブを読み込めませんでした。"), backup);
@@ -209,7 +238,6 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
 
   function preview(save, exporting) {
     const characters = save.data[charactersKey];
-    const runs = characters.filter(character => save.data[runPrefix + character.id]).length;
     const confirm = exporting ? {
       label: translate("Descargar JSON", "Download JSON", "下載 JSON", "Baixar JSON", "JSON をダウンロード"),
       primary: true,
@@ -234,16 +262,9 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
     date.textContent = translate("Fecha del respaldo", "Save date", "存檔時間", "Data do save", "保存日時") +
       " · " + new Date(save.exportedAt).toLocaleString(document.documentElement.lang);
     body.appendChild(date);
-    const count = document.createElement("p");
-    const counts = [
-      [translate("Personajes", "Characters", "角色", "Personagens", "キャラクター"), characters.length],
-      [translate("Partidas en curso", "Suspended runs", "未完成的關卡", "Partidas em andamento", "中断中のプレイ"), runs],
-    ];
-    count.textContent = counts.map(([label, total]) => `${label} ${total}`).join(" · ");
-    body.appendChild(count);
-
-    const sorted = [...characters].sort((left, right) => left.slot - right.slot);
+    body.appendChild(summarize(save, {includeCharacters: !exporting}));
     if (exporting) {
+      const sorted = [...characters].sort((left, right) => left.slot - right.slot);
       const account = save.data[accountKey];
       const inventory = account?.inventory ?? sorted.flatMap(character => character.inventory ?? []);
       const cardStores = account?.cards ? [account.cards] : sorted.map(character => character.cards ?? {});
@@ -281,15 +302,6 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       return;
     }
 
-    if (characters.length) {
-      const list = document.createElement("ul");
-      for (const character of sorted) {
-        const row = document.createElement("li");
-        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1}`;
-        list.appendChild(row);
-      }
-      body.appendChild(list);
-    }
     const note = document.createElement("p");
     note.textContent = translate(
       "Se descargará una copia y después se reemplazará la partida de este navegador.",
@@ -309,6 +321,26 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
   updateLabels();
   window.addEventListener("ro-lang", updateLabels);
   actions.classList.remove("hidden");
+  void installCloudSave({
+    translate,
+    canManage: () => isSelecting() || document.body.classList.contains("sp-on")
+      && !document.getElementById("splash").classList.contains("menu"),
+    readLocal: () => readProgress(localStorage),
+    snapshot: entries => {
+      const save = makeSave(entries);
+      return save.data[charactersKey].length || [...entries.keys()].some(key => key !== charactersKey) ? save : null;
+    },
+    validate: save => {
+      const json = JSON.stringify(save);
+      if (new Blob([json]).size > maxFileBytes) throw new Error("Save file is too large");
+      return readSave(json, rules);
+    },
+    summarize,
+    restore: (save, previous, offerBackup) => {
+      restoreProgress(save, previous, offerBackup);
+      refresh();
+    },
+  });
   exportButton.onclick = () => {
     try {
       preview(makeSave(readProgress(localStorage)), true);
